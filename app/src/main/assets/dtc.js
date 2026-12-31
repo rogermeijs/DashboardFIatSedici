@@ -79,8 +79,11 @@ var DTC = {
  U0121:['Geen communicatie met ABS','Zekering en stekker ABS']
 };
 function dtcInfo(code) {
-  if (DTC[code]) return DTC[code];
-  var area = {P:'Motor of aandrijving',C:'Onderstel of remmen',B:'Carrosserie',U:'Communicatie tussen computers'}[code.charAt(0)];
-  if (code.charAt(1) === '1') return [area + ': fabrikantspecifieke code', 'Zoek de code op voor Suzuki SX4 / Fiat Sedici'];
+  if (!code || typeof code !== 'string') return ['Onbekende foutcode', 'Controleer de OBD-uitlezing'];
+  var norm = code.trim().toUpperCase();
+  if (DTC[norm]) return DTC[norm];
+  var area = {P:'Motor of aandrijving',C:'Onderstel of remmen',B:'Carrosserie',U:'Communicatie tussen computers'}[norm.charAt(0)];
+  if (!area) return ['Onbekende code (' + norm + ')', 'Zoek de code online op'];
+  if (norm.charAt(1) === '1') return [area + ': fabrikantspecifieke code', 'Zoek de code op voor Suzuki SX4 / Fiat Sedici'];
   return [area + ': geen uitleg in deze app', 'Zoek de code online op'];
 }
