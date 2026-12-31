@@ -3,184 +3,318 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sedici Dashboard</title>
+<title>Fiat Sedici 2008 (M16A) Dashboard</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{background:#0b0f14;color:#e8eef5;font:14px system-ui,sans-serif;display:flex;flex-direction:column;padding:8px}
-header{display:flex;align-items:center;margin-bottom:8px}
-#status{flex:1;color:#f39c12;font-weight:600}
-#status.ok{color:#2ecc71}#status.bad{color:#ff7b6b}
-button{background:#1c2733;color:#e8eef5;border:1px solid #34465a;border-radius:8px;padding:10px 14px;font-size:14px;margin-left:6px}
-button.on{background:#1d4ed8}
+body{background:#0b0f14;color:#e8eef5;font:13px system-ui,sans-serif;display:flex;flex-direction:column;padding:8px;gap:8px;overflow:hidden}
+header{display:flex;align-items:center;gap:6px;background:#131a22;border:1px solid #243242;border-radius:10px;padding:7px 12px}
+#status{flex:1;color:#f39c12;font-weight:700}
+#status.ok{color:#2ecc71}
+#status.bad,#status.wait{color:#ff7b6b}
+.badge{padding:4px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#1c2733;border:1px solid #34465a;color:#cbd5e1}
+.badge.ok{background:#0f2e22;border-color:#2ecc71;color:#6ee7b7}
+.badge.on{background:#172554;border-color:#3b82f6;color:#93c5fd}
+button{background:#1c2733;color:#e8eef5;border:1px solid #34465a;border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer}
+button.on{background:#1d4ed8;border-color:#3b82f6}
 button.danger{background:#7f1d1d;border-color:#ef4444}
-main{flex:1;min-height:0;display:grid;grid-template-columns:1.2fr 1fr;grid-gap:8px}
-.gauges{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;grid-gap:6px;min-height:0}
-.g{background:#131a22;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.g b{font-size:32px;line-height:1.1}
-.g span{color:#93a4b8;font-size:12px}
-.g.alarm{background:#4a1d1d}
-aside{background:#131a22;border-radius:10px;padding:10px;display:flex;flex-direction:column;min-height:0}
-.bar{display:flex;align-items:center;margin-bottom:6px}
-.bar h2{flex:1;font-size:16px}
-#list{flex:1;overflow-y:auto}
-.code{border-left:4px solid #f39c12;background:#1c2733;border-radius:6px;padding:8px;margin-bottom:6px}
-.code small{display:block;color:#93a4b8;margin-top:2px}
-footer{display:flex;align-items:center;margin-top:8px;color:#93a4b8}
-#trip{flex:1}
-dialog,.modal{display:none;position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center}
+main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.45fr 1fr;gap:8px}
+.panel{background:#131a22;border:1px solid #243242;border-radius:10px;padding:9px;display:flex;flex-direction:column;min-height:0;gap:7px}
+.panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#93a4b8;display:flex;align-items:center;justify-content:space-between}
+.trip-stats,.analysis-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.box{background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:7px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.box b{font-size:18px;line-height:1.15}
+.box span{color:#93a4b8;font-size:11px}
+.box.alarm{background:#4a1d1d;border-color:#ef4444}
+.trip-list{flex:1;min-height:0;overflow-y:auto;background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:6px;font-size:12px}
+.trip-item{padding:5px 7px;border-bottom:1px solid #1b2532}
+.trip-item:last-child{border-bottom:none}
+.top-mid{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:6px;align-items:center}
+.speed-box{background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:6px;text-align:center}
+.speed-box b{font-size:30px;line-height:1;display:block}
+.speed-box span{font-size:11px;color:#93a4b8}
+svg.gauge{width:100%;height:64px}
+.car-stage{flex:1;min-height:0;background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:8px;display:grid;grid-template-columns:1.15fr 1fr;gap:8px;align-items:center}
+svg.car{width:100%;height:100%;max-height:210px}
+.car-side{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.kv{background:#131a22;border:1px solid #233040;border-radius:7px;padding:6px 8px}
+.kv small{display:block;color:#93a4b8;font-size:10px}
+.kv strong{font-size:14px}
+.stft-wrap{background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:8px}
+.stft-scale{position:relative;height:14px;background:linear-gradient(90deg,#ef4444 0%,#f59e0b 25%,#2ecc71 45%,#2ecc71 55%,#f59e0b 75%,#ef4444 100%);border-radius:999px;margin-top:6px}
+.stft-center{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:#fff;transform:translateX(-50%)}
+.stft-needle{position:absolute;top:-4px;width:10px;height:22px;border-radius:4px;background:#fff;border:2px solid #0b0f14;transform:translateX(-50%);left:50%;transition:left .2s}
+.dtc-panel{background:#131a22;border:1px solid #243242;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;height:134px}
+.dtc-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.dtc-head h2{flex:1;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#93a4b8}
+#list{flex:1;overflow-y:auto;display:flex;gap:6px;flex-wrap:wrap;align-content:flex-start}
+.code{border-left:4px solid #f39c12;background:#1c2733;border-radius:6px;padding:6px 9px;min-width:230px}
+.code small{display:block;color:#93a4b8;font-size:11px;margin-top:2px}
+footer{display:flex;align-items:center;gap:8px;background:#131a22;border:1px solid #243242;border-radius:8px;padding:6px 10px;color:#93a4b8;font-size:12px}
+#trip{flex:1;color:#e8eef5}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;z-index:20}
 .modal.show{display:flex}
-.modal div{background:#1c2733;border-radius:12px;padding:20px;max-width:420px}
-.modal p{margin-bottom:14px}
+.modal div{background:#1c2733;border:1px solid #34465a;border-radius:12px;padding:18px;max-width:460px;width:92%}
+.modal p{margin-bottom:14px;white-space:pre-line;line-height:1.4}
 </style>
 </head>
 <body>
 <header>
   <div id="status">Opstarten...</div>
+  <span class="badge" id="frostBadge" style="display:none">VORST</span>
   <button id="adapter">Adapter</button>
   <button id="demo">Demo</button>
 </header>
 <main>
-  <section class="gauges">
-    <div class="g"><b id="speed">--</b><span>km/h</span></div>
-    <div class="g"><b id="rpm">--</b><span>toeren per minuut</span></div>
-    <div class="g"><b id="load">--</b><span>motorbelasting %</span></div>
-    <div class="g" id="coolantBox"><b id="coolant">--</b><span>koelvloeistof °C</span></div>
-    <div class="g" id="voltBox"><b id="volt">--</b><span>boordspanning V</span></div>
-    <div class="g"><b id="iat">--</b><span>inlaatlucht °C</span></div>
-    <div class="g" id="stftBox"><b id="stft">--</b><span>brandstoftrim kort %</span></div>
-    <div class="g" id="ltftBox"><b id="ltft">--</b><span>brandstoftrim lang %</span></div>
-    <div class="g"><b id="timing">--</b><span>ontsteking °</span></div>
-  </section>
-  <aside>
-    <div class="bar">
-      <h2>Foutcodes <span id="mil"></span></h2>
-      <button id="read">Uitlezen</button>
-      <button id="clear" class="danger">Wissen</button>
+  <section class="panel">
+    <h2><span>Rittenregistratie</span><span id="tripKm">0.0 km</span></h2>
+    <div class="trip-stats">
+      <div class="box"><b id="tripTime">0 min</b><span>Ritduur</span></div>
+      <div class="box"><b id="ltftVal">--%</b><span>LTFT lang</span></div>
     </div>
-    <div id="list">Nog niet uitgelezen.</div>
-  </aside>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button id="tripBtn" style="margin:0;flex:1">Start rit</button>
+      <button id="mailBtn" style="margin:0">Mail</button>
+      <button id="history" style="margin:0">Log</button>
+    </div>
+    <div class="trip-list" id="tripLog">Nog geen ritten opgeslagen.</div>
+  </section>
+  <section class="panel">
+    <h2><span>Fiat Sedici 2008 (M16A)</span><span id="awdMode">AWD --%</span></h2>
+    <div class="top-mid">
+      <svg class="gauge" viewBox="0 0 120 72" aria-label="RPM gauge">
+        <path d="M12 62 A48 48 0 0 1 78 18" fill="none" stroke="#2ecc71" stroke-width="9" stroke-linecap="round"/>
+        <path d="M82 20 A48 48 0 0 1 102 36" fill="none" stroke="#f59e0b" stroke-width="9" stroke-linecap="round"/>
+        <path d="M104 40 A48 48 0 0 1 108 62" fill="none" stroke="#ef4444" stroke-width="9" stroke-linecap="round"/>
+        <line id="rpmNeedle" x1="60" y1="62" x2="24" y2="34" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        <text id="rpmTxt" x="60" y="69" text-anchor="middle" fill="#e8eef5" font-size="13" font-weight="700">-- RPM</text>
+      </svg>
+      <div class="speed-box"><b id="speed">--</b><span>km/h</span></div>
+      <svg class="gauge" viewBox="0 0 120 72" aria-label="Motorbelasting gauge">
+        <path d="M12 62 A48 48 0 0 1 72 16" fill="none" stroke="#38bdf8" stroke-width="9" stroke-linecap="round"/>
+        <path d="M76 17 A48 48 0 0 1 98 34" fill="none" stroke="#f59e0b" stroke-width="9" stroke-linecap="round"/>
+        <path d="M101 38 A48 48 0 0 1 108 62" fill="none" stroke="#ef4444" stroke-width="9" stroke-linecap="round"/>
+        <line id="loadNeedle" x1="60" y1="62" x2="24" y2="34" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        <text id="loadTxt" x="60" y="69" text-anchor="middle" fill="#e8eef5" font-size="13" font-weight="700">--% Load</text>
+      </svg>
+    </div>
+    <div class="car-stage">
+      <svg class="car" viewBox="0 0 180 260" aria-label="Fiat Sedici bovenaanzicht">
+        <rect x="38" y="16" width="104" height="226" rx="32" fill="#18222f" stroke="#64748b" stroke-width="3"/>
+        <rect x="52" y="54" width="76" height="42" rx="10" fill="#0d131a" stroke="#3b4f66"/>
+        <rect x="52" y="162" width="76" height="42" rx="10" fill="#0d131a" stroke="#3b4f66"/>
+        <ellipse id="beamL" cx="54" cy="24" rx="11" ry="6" fill="#334155"/>
+        <ellipse id="beamR" cx="126" cy="24" rx="11" ry="6" fill="#334155"/>
+        <rect id="tailL" x="44" y="232" width="22" height="7" rx="3" fill="#7f1d1d"/>
+        <rect id="tailR" x="114" y="232" width="22" height="7" rx="3" fill="#7f1d1d"/>
+        <text x="90" y="42" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="700" id="hoodCoolant">--°C</text>
+        <text x="90" y="132" text-anchor="middle" fill="#86efac" font-size="11" font-weight="700" id="hoodVolt">--V</text>
+        <line id="doorFL" x1="38" y1="98" x2="14" y2="112" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+        <line id="doorFR" x1="142" y1="98" x2="166" y2="112" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+        <line id="doorRL" x1="38" y1="158" x2="14" y2="174" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+        <line id="doorRR" x1="142" y1="158" x2="166" y2="174" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+        <rect x="24" y="46" width="14" height="38" rx="4" fill="#334155"/>
+        <rect x="142" y="46" width="14" height="38" rx="4" fill="#334155"/>
+        <rect id="awdL" x="24" y="176" width="14" height="38" rx="4" fill="#334155"/>
+        <rect id="awdR" x="142" y="176" width="14" height="38" rx="4" fill="#334155"/>
+      </svg>
+      <div class="car-side">
+        <div class="box" id="coolantBox"><b id="coolant">--</b><span>Koel °C</span></div>
+        <div class="box" id="voltBox"><b id="volt">--</b><span>Accu V</span></div>
+        <div class="kv"><small>Tank (50 L)</small><strong id="fuelL">-- L</strong></div>
+        <div class="kv"><small>Tank %</small><strong id="fuelPct">--%</strong></div>
+        <div class="kv"><small>Rijbereik</small><strong id="rangeKm">-- km</strong></div>
+        <div class="kv"><small>Achterwielen</small><strong id="awdPct">0%</strong></div>
+        <div class="kv"><small>Binnen °C</small><strong id="cabinTemp">--</strong></div>
+        <div class="kv"><small>Buiten °C</small><strong id="ambientTemp">--</strong></div>
+      </div>
+    </div>
+  </section>
+  <section class="panel">
+    <h2><span>Motoranalyse</span><span id="deltaT">ΔT --°C</span></h2>
+    <div class="stft-wrap" id="stftBox">
+      <div style="display:flex;justify-content:space-between;font-size:12px">
+        <span>STFT rond 0%</span><b id="stft">--%</b>
+      </div>
+      <div class="stft-scale">
+        <div class="stft-center"></div>
+        <div class="stft-needle" id="stftNeedle"></div>
+      </div>
+    </div>
+    <div class="analysis-grid">
+      <div class="box"><b id="timing">--°</b><span>Ontsteking</span></div>
+      <div class="box"><b id="iat">--°C</b><span>Inlaat IAT</span></div>
+      <div class="box"><b id="kml">--</b><span>km/l</span></div>
+      <div class="box"><b id="o2Val">--</b><span>O2 status</span></div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <span class="badge" id="acBadge">Airco: --</span>
+      <span class="badge" id="liveBadge">LIVE: UIT</span>
+    </div>
+  </section>
 </main>
+<section class="dtc-panel">
+  <div class="dtc-head">
+    <h2>Foutcodes <span id="mil"></span></h2>
+    <button id="read" style="margin:0">Uitlezen</button>
+    <button id="clear" class="danger" style="margin:0">Wissen</button>
+  </div>
+  <div id="list">Nog niet uitgelezen.</div>
+</section>
 <footer>
   <div id="trip">Geen rit actief</div>
-  <button id="tripBtn">Start rit</button>
-  <button id="history">Ritten</button>
+  <span>Tank: 50 L</span>
 </footer>
-<div class="modal" id="modal"><div><p id="text"></p><button id="yes" class="danger">Wissen</button><button id="no">Sluiten</button></div></div>
+<div class="modal" id="modal">
+  <div>
+    <p id="text"></p>
+    <button id="yes" class="danger">Wissen</button>
+    <button id="no">Sluiten</button>
+  </div>
+</div>
 <script src="dtc.js"></script>
 <script>
-var demo = null, trip = null, speed = 0, lastSpeedAt = 0;
-function $(id) { return document.getElementById(id); }
-function native(name) {
-  if (window.Android) window.Android[name]();
+const TANK_L = 50;
+var demo = null, trip = null, speed = 0, lastSpeedAt = 0, state = {};
+function $(id){ return document.getElementById(id); }
+function native(name){ if (window.Android && typeof window.Android[name] === 'function') window.Android[name](); }
+function show(id, v, d){ if (typeof v === 'number' && !Number.isNaN(v)) $(id).textContent = v.toFixed(d || 0); }
+function alarm(id, on){ $(id + 'Box').classList.toggle('alarm', !!on); }
+function setNeedle(id, ratio){
+  var r = Math.max(0, Math.min(1, ratio));
+  var angle = (-130 + r * 260) * Math.PI / 180;
+  var el = $(id);
+  el.setAttribute('x2', (60 + Math.sin(angle) * 36).toFixed(1));
+  el.setAttribute('y2', (62 - Math.cos(angle) * 36).toFixed(1));
 }
-function show(id, value, digits) {
-  if (typeof value === 'number') $(id).textContent = value.toFixed(digits || 0);
+function setStatus(text, s){
+  var el = $('status');
+  el.textContent = text;
+  el.className = s || '';
+  var live = $('liveBadge'), ok = s === 'ok';
+  live.textContent = ok ? 'LIVE: AAN' : 'LIVE: UIT';
+  live.className = 'badge ' + (ok ? 'ok' : '');
 }
-function alarm(id, on) { $(id + 'Box').classList.toggle('alarm', on); }
-
-function setStatus(text, state) { $('status').textContent = text; $('status').className = state; }
-function render(d) {
-  show('speed', d.speed); show('rpm', d.rpm); show('load', d.load);
-  show('coolant', d.coolant); show('volt', d.volt, 1); show('iat', d.iat);
-  show('stft', d.stft, 1); show('ltft', d.ltft, 1); show('timing', d.timing, 1);
+function render(d){
+  state = Object.assign({}, state, d);
+  show('speed', d.speed); show('coolant', d.coolant); show('volt', d.volt, 1);
+  if (typeof d.coolant === 'number') $('hoodCoolant').textContent = d.coolant.toFixed(0) + '°C';
+  if (typeof d.volt === 'number') $('hoodVolt').textContent = d.volt.toFixed(1) + 'V';
+  if (typeof d.rpm === 'number'){ $('rpmTxt').textContent = Math.round(d.rpm) + ' RPM'; setNeedle('rpmNeedle', d.rpm / 6500); }
+  if (typeof d.load === 'number'){ $('loadTxt').textContent = Math.round(d.load) + '% Load'; setNeedle('loadNeedle', d.load / 100); }
+  if (typeof d.stft === 'number'){
+    $('stft').textContent = (d.stft >= 0 ? '+' : '') + d.stft.toFixed(1) + '%';
+    $('stftNeedle').style.left = Math.max(4, Math.min(96, 50 + d.stft * 2)) + '%';
+    alarm('stft', Math.abs(d.stft) > 15);
+  }
+  if (typeof d.ltft === 'number') $('ltftVal').textContent = (d.ltft >= 0 ? '+' : '') + d.ltft.toFixed(1) + '%';
+  if (typeof d.timing === 'number') $('timing').textContent = d.timing.toFixed(1) + '°';
+  if (typeof d.iat === 'number') $('iat').textContent = d.iat.toFixed(0) + '°C';
+  if (typeof d.kml === 'number') $('kml').textContent = d.kml.toFixed(1);
+  if (typeof d.cabin === 'number') $('cabinTemp').textContent = d.cabin.toFixed(0) + '°C';
+  if (typeof d.ambient === 'number'){ $('ambientTemp').textContent = d.ambient.toFixed(0) + '°C'; $('frostBadge').style.display = d.ambient <= 3 ? '' : 'none'; }
+  if (typeof d.iat === 'number' && typeof d.ambient === 'number'){
+    var dt = d.iat - d.ambient;
+    $('deltaT').textContent = 'ΔT ' + (dt >= 0 ? '+' : '') + dt.toFixed(0) + '°C';
+  }
   if ('coolant' in d) alarm('coolant', d.coolant > 105);
   if ('volt' in d) alarm('volt', d.volt < 12 || d.volt > 15);
-  if ('stft' in d) alarm('stft', Math.abs(d.stft) > 15);
-  if ('ltft' in d) alarm('ltft', Math.abs(d.ltft) > 10);
-  if ('mil' in d) $('mil').textContent = d.mil ? '(motorlampje aan)' : '';
-  if ('speed' in d) {
+  if ('mil' in d) $('mil').textContent = d.mil ? '(MIL AAN)' : '';
+  if ('o2Status' in d) $('o2Val').textContent = d.o2Status;
+  if ('acOn' in d){ $('acBadge').textContent = 'Airco: ' + (d.acOn ? 'AAN' : 'UIT'); $('acBadge').className = 'badge ' + (d.acOn ? 'on' : ''); }
+  var lights = !!(state.lights || state.headlights);
+  $('beamL').setAttribute('fill', lights ? '#fde047' : '#334155');
+  $('beamR').setAttribute('fill', lights ? '#fde047' : '#334155');
+  $('tailL').setAttribute('fill', lights ? '#ef4444' : '#7f1d1d');
+  $('tailR').setAttribute('fill', lights ? '#ef4444' : '#7f1d1d');
+  $('doorFL').setAttribute('stroke', state.doorFL ? '#ef4444' : '#475569');
+  $('doorFR').setAttribute('stroke', state.doorFR ? '#ef4444' : '#475569');
+  $('doorRL').setAttribute('stroke', state.doorRL ? '#ef4444' : '#475569');
+  $('doorRR').setAttribute('stroke', state.doorRR ? '#ef4444' : '#475569');
+  var awd = typeof state.awd === 'number' ? Math.max(0, Math.min(100, state.awd)) : 0;
+  $('awdPct').textContent = awd.toFixed(0) + '%'; $('awdMode').textContent = 'AWD ' + awd.toFixed(0) + '%';
+  var awdColor = awd > 15 ? '#38bdf8' : '#334155';
+  $('awdL').setAttribute('fill', awdColor); $('awdR').setAttribute('fill', awdColor);
+  if (typeof state.fuelPct === 'number'){
+    var liters = (state.fuelPct / 100) * TANK_L;
+    var kml = (typeof state.kml === 'number' && state.kml > 1) ? state.kml : 13.5;
+    $('fuelPct').textContent = state.fuelPct.toFixed(0) + '%';
+    $('fuelL').textContent = liters.toFixed(1) + ' L';
+    $('rangeKm').textContent = Math.round(liters * kml) + ' km';
+  }
+  if ('speed' in d){
     var now = Date.now();
-    // Alleen afstand tellen als de metingen elkaar kort opvolgen.
     if (trip && now - lastSpeedAt < 5000) trip.km += (speed + d.speed) / 2 * (now - lastSpeedAt) / 3600000;
     speed = d.speed; lastSpeedAt = now;
   }
 }
-function renderDtc(r, label) {
-  var list = $('list');
-  list.innerHTML = '';
-  function add(text) { var p = document.createElement('p'); p.textContent = text; list.appendChild(p); }
-  function group(codes, title) {
-    if (codes === null) { add(title + ': uitlezen mislukt.'); return; }
-    if (!codes.length) { add(title + ': geen.'); return; }
-    add(title + ':');
-    codes.forEach(function (c) {
-      var info = dtcInfo(c), box = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small');
-      box.className = 'code';
-      b.textContent = c + ' ' + info[0];
-      s.textContent = 'Controleer: ' + info[1];
+function renderDtc(r, label){
+  var list = $('list'); list.innerHTML = '';
+  function add(text){ var p = document.createElement('p'); p.textContent = text; list.appendChild(p); }
+  function group(codes, title){
+    if (codes === null){ add(title + ': uitlezen mislukt.'); return; }
+    if (!codes.length){ add(title + ': geen.'); return; }
+    codes.forEach(function(c){
+      var info = (typeof dtcInfo === 'function') ? dtcInfo(c) : ['Onbekende code', 'Diagnose'];
+      var box = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small');
+      box.className = 'code'; b.textContent = title + ': ' + c + ' — ' + info[0]; s.textContent = 'Controleer: ' + info[1];
       box.appendChild(b); box.appendChild(s); list.appendChild(box);
     });
   }
   if (label) add(label);
-  group(r.stored, 'Opgeslagen');
-  group(r.pending, 'In afwachting');
+  group(r.stored, 'Opgeslagen'); group(r.pending, 'In afwachting');
 }
-
-// Aangeroepen door de Android-app. Tijdens de demo worden echte gegevens genegeerd.
-window.onStatus = function (t, s) { if (!demo) setStatus(t, s); };
-window.onData = function (d) { if (!demo) render(d); };
-window.onDtc = function (r) { if (!demo) renderDtc(r); };
-window.onClear = function (msg) { ask(msg, false); };
-
-function ask(text, confirmable) {
-  $('text').textContent = text;
-  $('yes').style.display = confirmable ? '' : 'none';
-  $('modal').classList.add('show');
-}
-$('no').onclick = function () { $('modal').classList.remove('show'); };
-$('yes').onclick = function () { $('modal').classList.remove('show'); native('clearDtc'); };
-$('clear').onclick = function () {
-  if (demo) { ask('Wissen werkt niet in de demo.', false); return; }
-  if (!$('status').classList.contains('ok')) { ask('Geen verbinding met de auto.', false); return; }
+window.onStatus = function(t, s){ if (!demo) setStatus(t, s); };
+window.onData = function(d){ if (!demo) render(d); };
+window.onDtc = function(r){ if (!demo) renderDtc(r); };
+window.onClear = function(msg){ ask(msg, false); };
+function ask(text, confirmable){ $('text').textContent = text; $('yes').style.display = confirmable ? '' : 'none'; $('modal').classList.add('show'); }
+$('no').onclick = function(){ $('modal').classList.remove('show'); };
+$('yes').onclick = function(){ $('modal').classList.remove('show'); native('clearDtc'); };
+$('clear').onclick = function(){
+  if (demo){ ask('Wissen werkt niet in de demo.', false); return; }
+  if (!$('status').classList.contains('ok')){ ask('Geen verbinding met de auto.', false); return; }
   ask('Lees de codes eerst uit en noteer ze. Wissen zet ook de zelftests terug (van belang vlak voor de APK) en verhelpt de oorzaak niet. Motor uit, contact aan.', true);
 };
-$('read').onclick = function () {
+$('read').onclick = function(){
   if (demo) return;
-  if (!$('status').classList.contains('ok')) { ask('Geen verbinding met de auto.', false); return; }
-  $('list').textContent = 'Uitlezen...';
-  native('readDtc');
+  if (!$('status').classList.contains('ok')){ ask('Geen verbinding met de auto.', false); return; }
+  $('list').textContent = 'Uitlezen...'; native('readDtc');
 };
-$('adapter').onclick = function () { native('chooseAdapter'); };
-$('demo').onclick = function () {
-  if (demo) { location.reload(); return; }
-  var t = 0;
-  this.textContent = 'Stop demo'; this.className = 'on';
-  if (trip) toggleTrip();
-  setStatus('DEMO: dit zijn geen echte waarden', 'wait');
-  renderDtc({stored: ['P0420'], pending: ['P0171']}, 'Voorbeeldcodes:');
-  demo = setInterval(function () {
+$('adapter').onclick = function(){ native('chooseAdapter'); };
+$('demo').onclick = function(){
+  if (demo){ location.reload(); return; }
+  var t = 0; this.textContent = 'Stop demo'; this.className = 'on'; if (trip) toggleTrip();
+  setStatus('DEMO: simulatiewaarden', 'bad');
+  renderDtc({stored: ['P0420'], pending: ['P0171']}, 'Voorbeeld:');
+  demo = setInterval(function(){
     t += 0.2;
-    render({speed: 50 + 40 * Math.sin(t), rpm: 2000 + 900 * Math.sin(t), load: 40 + 30 * Math.sin(t),
-      coolant: 88, volt: 14.1, iat: 14, stft: 6 * Math.sin(t * 2), ltft: 2.3, timing: 14});
+    render({speed:72+20*Math.sin(t),rpm:2350+850*Math.sin(t),load:46+24*Math.sin(t),coolant:90,volt:14.1,iat:18,cabin:20,ambient:2,stft:5*Math.sin(t*2),ltft:2.1,timing:14,kml:15.2,fuelPct:60,awd:Math.max(0,30*Math.sin(t)),lights:true,doorFR:Math.sin(t)>0.9,o2Status:'OK',acOn:true,mil:true});
   }, 400);
 };
-
-function load() { try { return JSON.parse(localStorage.getItem('trips')) || []; } catch (e) { return []; } }
-function minutes(ms) { return Math.floor(ms / 60000) + ' min'; }
-function toggleTrip() {
-  if (!trip) {
-    trip = {start: Date.now(), km: 0};
-    $('tripBtn').textContent = 'Stop rit';
-    $('trip').textContent = 'Rit gestart';
-    return;
-  }
-  var d = new Date(trip.start), all = load();
-  var line = d.toLocaleDateString('nl-NL') + ' ' + d.toLocaleTimeString('nl-NL').slice(0, 5) +
-    ', ' + minutes(Date.now() - trip.start) + ', ' + trip.km.toFixed(1) + ' km';
-  if (!demo) { all.unshift(line); try { localStorage.setItem('trips', JSON.stringify(all.slice(0, 50))); } catch (e) {} }
-  trip = null;
-  $('tripBtn').textContent = 'Start rit';
-  $('trip').textContent = 'Laatste rit: ' + line;
+function loadTrips(){ try { return JSON.parse(localStorage.getItem('trips')) || []; } catch (e){ return []; } }
+function renderTripLog(){
+  var all = loadTrips();
+  $('tripLog').innerHTML = all.length ? all.slice(0, 15).map(function(x){ return '<div class="trip-item">' + x + '</div>'; }).join('') : 'Nog geen ritten opgeslagen.';
+}
+function minutes(ms){ return Math.floor(ms / 60000) + ' min'; }
+function toggleTrip(){
+  if (!trip){ trip = {start: Date.now(), km: 0}; $('tripBtn').textContent = 'Stop rit'; $('trip').textContent = 'Rit gestart'; return; }
+  var d = new Date(trip.start), all = loadTrips(), durMin = Math.max(1, Math.round((Date.now() - trip.start) / 60000));
+  var line = d.toLocaleDateString('nl-NL') + ' ' + d.toLocaleTimeString('nl-NL').slice(0, 5) + ' · ' + durMin + ' min · ' + trip.km.toFixed(1) + ' km';
+  if (!demo){ all.unshift(line); try { localStorage.setItem('trips', JSON.stringify(all.slice(0, 50))); } catch (e){} }
+  trip = null; $('tripBtn').textContent = 'Start rit'; $('trip').textContent = 'Laatste rit: ' + line; renderTripLog();
 }
 $('tripBtn').onclick = toggleTrip;
-$('history').onclick = function () {
-  ask(load().slice(0, 10).join(' | ') || 'Nog geen ritten opgeslagen.', false);
-};
-setInterval(function () {
-  if (trip) $('trip').textContent = 'Rit: ' + minutes(Date.now() - trip.start) + ', ' + trip.km.toFixed(1) + ' km';
+$('history').onclick = function(){ ask(loadTrips().slice(0, 10).join('\n') || 'Nog geen ritten opgeslagen.', false); };
+$('mailBtn').onclick = function(){ window.location.href = 'mailto:?subject=' + encodeURIComponent('Sedici Rittenlog') + '&body=' + encodeURIComponent(loadTrips().slice(0, 25).join('\n') || 'Geen ritten'); };
+setInterval(function(){
+  if (!trip) return;
+  var elapsed = Date.now() - trip.start;
+  $('tripTime').textContent = minutes(elapsed); $('tripKm').textContent = trip.km.toFixed(1) + ' km';
+  $('trip').textContent = 'Rit: ' + minutes(elapsed) + ', ' + trip.km.toFixed(1) + ' km';
 }, 1000);
-native('ready');
+renderTripLog(); native('ready');
 </script>
 </body>
 </html>
