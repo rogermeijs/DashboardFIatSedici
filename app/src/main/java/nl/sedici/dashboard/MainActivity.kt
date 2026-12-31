@@ -47,7 +47,6 @@ class MainActivity : Activity() {
         webView.settings.domStorageEnabled = true
         webView.setWebViewClient(WebViewClient())
         webView.setWebChromeClient(WebChromeClient())
-        // Alleen onze eigen pagina uit de app wordt geladen.
         webView.addJavascriptInterface(Bridge(), "Android")
         webView.loadUrl("file:///android_asset/index.html")
         setContentView(webView)
@@ -94,7 +93,7 @@ class MainActivity : Activity() {
             .setTitle("Kies je OBD-adapter")
             .setItems(names) { _, i ->
                 prefs().edit().putString("adapter", devices[i].address).apply()
-                closeSocket()          // de lus verbindt daarna met de nieuwe keuze
+                closeSocket()
             }
             .show()
     }
@@ -150,15 +149,15 @@ class MainActivity : Activity() {
 
     private fun session(bt: BluetoothAdapter, device: BluetoothDevice) {
         status("Verbinden met ${device.name}...", "wait")
-        try { bt.cancelDiscovery() } catch (e: SecurityException) { /* niet nodig om door te gaan */ }
+        try { bt.cancelDiscovery() } catch (e: SecurityException) { }
         val s = open(device)
-        val elm = Elm(s.inputStream, s.outputStream)
-        elm.init()
+        val obd = Obd(s.inputStream, s.outputStream)
+        obd.init()
 
         var connected = false
         while (alive && !connected) {
             status("Adapter OK, auto zoeken (contact aan?)", "wait")
-            connected = elm.connectCar()
+            connected = obd.connectCar()
             if (!connected) Thread.sleep(2000)
         }
         status("Verbonden met de auto", "ok")
@@ -170,17 +169,22 @@ class MainActivity : Activity() {
         var rpm = 0
         while (alive) {
             val data = JSONObject()
-            elm.pid("0C", 2)?.let { rpm = (it[0] * 256 + it[1]) / 4; data.put("rpm", rpm) }
-            elm.pid("0D", 1)?.let { speed = it[0]; data.put("speed", speed) }
-            elm.pid("04", 1)?.let { data.put("load", it[0] * 100.0 / 255) }
-            elm.pid("06", 1)?.let { data.put("stft", (it[0] - 128) * 100.0 / 128) }
-            elm.pid("0E", 1)?.let { data.put("timing", it[0] / 2.0 - 64) }
+            obd.pid("0C", 2)?.let { rpm = (it[0] * 256 + it[1]) / 4; data.put("rpm", rpm) }
+            obd.pid("0D", 1)?.let { speed = it[0]; data.put("speed", speed) }
+            obd.pid("04", 1)?.let { data.put("load", it[0] * 100.0 / 255) }
+            obd.pid("06", 1)?.let { data.put("stft", (it[0] - 128) * 100.0 / 128) }
+            obd.pid("0E", 1)?.let { data.put("timing", it[0] / 2.0 - 64) }
             if (cycle % 5 == 0) {
-                elm.pid("05", 1)?.let { data.put("coolant", it[0] - 40) }
-                elm.pid("07", 1)?.let { data.put("ltft", (it[0] - 128) * 100.0 / 128) }
-                elm.pid("0F", 1)?.let { data.put("iat", it[0] - 40) }
-                elm.pid("01", 4)?.let { data.put("mil", it[0] >= 128) }
-                elm.voltage()?.let { data.put("volt", it) }
+                obd.pid("05", 1)?.let { data.put("coolant", it[0] - 40) }
+                obd.pid("07", 1)?.let { data.put("ltft", (it[0] - 128) * 100.0 / 128) }
+                obd.pid("0F", 1)?.let { data.put("iat", it[0] - 40) }
+                obd.pid("2F", 1)?.let { data.put("fuelPct", it[0] * 100.0 / 255) }
+                obd.pid("01", 4)?.let {
+                    val mil = it[0] >= 128
+                    data.put("mil", mil)
+                    data.put("o2Status", if (mil) "CHECK" else "OK")
+                }
+                obd.voltage()?.let { data.put("volt", it) }
             }
             cycle++
 
@@ -189,14 +193,14 @@ class MainActivity : Activity() {
             if (data.length() > 0) js("onData", data.toString())
 
             when (requests.poll()) {
-                "read" -> readDtcs(elm)
+                "read" -> readDtcs(obd)
                 "clear" -> {
                     if (speed > 0 || rpm > 0) {
                         js("onClear", JSONObject.quote("Zet de motor uit en laat het contact aan."))
                     } else {
-                        val ok = elm.clearDtcs()
+                        val ok = obd.clearDtcs()
                         js("onClear", JSONObject.quote(if (ok) "Foutcodes gewist." else "Wissen is niet gelukt."))
-                        if (ok) readDtcs(elm)
+                        if (ok) readDtcs(obd)
                     }
                 }
             }
@@ -204,9 +208,9 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun readDtcs(elm: Elm) {
-        val stored = elm.dtcs("03")
-        val pending = elm.dtcs("07")
+    private fun readDtcs(obd: Obd) {
+        val stored = obd.dtcs("03")
+        val pending = obd.dtcs("07")
         val result = JSONObject()
         result.put("stored", if (stored == null) JSONObject.NULL else JSONArray(stored))
         result.put("pending", if (pending == null) JSONObject.NULL else JSONArray(pending))
@@ -226,7 +230,7 @@ class MainActivity : Activity() {
     }
 
     private fun closeSocket() {
-        try { socket?.close() } catch (e: IOException) { /* al dicht */ }
+        try { socket?.close() } catch (e: IOException) { }
         socket = null
     }
 
