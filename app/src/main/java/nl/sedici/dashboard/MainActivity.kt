@@ -151,13 +151,13 @@ class MainActivity : Activity() {
         status("Verbinden met ${device.name}...", "wait")
         try { bt.cancelDiscovery() } catch (e: SecurityException) { }
         val s = open(device)
-        val obd = Obd(s.inputStream, s.outputStream)
-        obd.init()
+        val elm = Elm(s.inputStream, s.outputStream)
+        elm.init()
 
         var connected = false
         while (alive && !connected) {
             status("Adapter OK, auto zoeken (contact aan?)", "wait")
-            connected = obd.connectCar()
+            connected = elm.connectCar()
             if (!connected) Thread.sleep(2000)
         }
         status("Verbonden met de auto", "ok")
@@ -169,22 +169,22 @@ class MainActivity : Activity() {
         var rpm = 0
         while (alive) {
             val data = JSONObject()
-            obd.pid("0C", 2)?.let { rpm = (it[0] * 256 + it[1]) / 4; data.put("rpm", rpm) }
-            obd.pid("0D", 1)?.let { speed = it[0]; data.put("speed", speed) }
-            obd.pid("04", 1)?.let { data.put("load", it[0] * 100.0 / 255) }
-            obd.pid("06", 1)?.let { data.put("stft", (it[0] - 128) * 100.0 / 128) }
-            obd.pid("0E", 1)?.let { data.put("timing", it[0] / 2.0 - 64) }
+            elm.pid("0C", 2)?.let { rpm = (it[0] * 256 + it[1]) / 4; data.put("rpm", rpm) }
+            elm.pid("0D", 1)?.let { speed = it[0]; data.put("speed", speed) }
+            elm.pid("04", 1)?.let { data.put("load", it[0] * 100.0 / 255) }
+            elm.pid("06", 1)?.let { data.put("stft", (it[0] - 128) * 100.0 / 128) }
+            elm.pid("0E", 1)?.let { data.put("timing", it[0] / 2.0 - 64) }
             if (cycle % 5 == 0) {
-                obd.pid("05", 1)?.let { data.put("coolant", it[0] - 40) }
-                obd.pid("07", 1)?.let { data.put("ltft", (it[0] - 128) * 100.0 / 128) }
-                obd.pid("0F", 1)?.let { data.put("iat", it[0] - 40) }
-                obd.pid("2F", 1)?.let { data.put("fuelPct", it[0] * 100.0 / 255) }
-                obd.pid("01", 4)?.let {
+                elm.pid("05", 1)?.let { data.put("coolant", it[0] - 40) }
+                elm.pid("07", 1)?.let { data.put("ltft", (it[0] - 128) * 100.0 / 128) }
+                elm.pid("0F", 1)?.let { data.put("iat", it[0] - 40) }
+                elm.pid("2F", 1)?.let { data.put("fuelPct", it[0] * 100.0 / 255) }
+                elm.pid("01", 4)?.let {
                     val mil = it[0] >= 128
                     data.put("mil", mil)
                     data.put("o2Status", if (mil) "CHECK" else "OK")
                 }
-                obd.voltage()?.let { data.put("volt", it) }
+                elm.voltage()?.let { data.put("volt", it) }
             }
             cycle++
 
@@ -193,14 +193,14 @@ class MainActivity : Activity() {
             if (data.length() > 0) js("onData", data.toString())
 
             when (requests.poll()) {
-                "read" -> readDtcs(obd)
+                "read" -> readDtcs(elm)
                 "clear" -> {
                     if (speed > 0 || rpm > 0) {
                         js("onClear", JSONObject.quote("Zet de motor uit en laat het contact aan."))
                     } else {
-                        val ok = obd.clearDtcs()
+                        val ok = elm.clearDtcs()
                         js("onClear", JSONObject.quote(if (ok) "Foutcodes gewist." else "Wissen is niet gelukt."))
-                        if (ok) readDtcs(obd)
+                        if (ok) readDtcs(elm)
                     }
                 }
             }
@@ -208,9 +208,9 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun readDtcs(obd: Obd) {
-        val stored = obd.dtcs("03")
-        val pending = obd.dtcs("07")
+    private fun readDtcs(elm: Elm) {
+        val stored = elm.dtcs("03")
+        val pending = elm.dtcs("07")
         val result = JSONObject()
         result.put("stored", if (stored == null) JSONObject.NULL else JSONArray(stored))
         result.put("pending", if (pending == null) JSONObject.NULL else JSONArray(pending))
@@ -220,7 +220,7 @@ class MainActivity : Activity() {
     private fun status(text: String, state: String) {
         lastStatus = text
         lastState = state
-        js("onStatus", "${JSONObject.quote(text)}, ${JSONObject.quote(state)}")
+        js("onStatus", "${JSONObject.quote(text)},${JSONObject.quote(state)}")
     }
 
     private fun js(fn: String, args: String) {
