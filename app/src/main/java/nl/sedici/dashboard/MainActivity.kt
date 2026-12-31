@@ -7,9 +7,13 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -45,14 +49,38 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         webView = WebView(this).apply {
+            setBackgroundColor(Color.parseColor("#131a22"))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = true
-            settings.cacheMode = WebSettings.LOAD_DEFAULT
+            settings.cacheMode = WebSettings.LOAD_NO_CACHE
+
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     pushStatus("WebView gereed")
+                }
+
+                override fun onReceivedError(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                    error: WebResourceError?
+                ) {
+                    super.onReceivedError(view, request, error)
+                    if (request?.isForMainFrame == true) {
+                        val msg = error?.description?.toString() ?: "Onbekende WebView-fout"
+                        showFallbackError(msg)
+                    }
+                }
+
+                override fun onRenderProcessGone(
+                    view: WebView?,
+                    detail: RenderProcessGoneDetail?
+                ): Boolean {
+                    running = false
+                    closeSocketQuietly()
+                    recreate()
+                    return true
                 }
             }
             webChromeClient = WebChromeClient()
@@ -61,6 +89,24 @@ class MainActivity : AppCompatActivity() {
         setContentView(webView)
 
         ensureBluetoothPermissionsAndConnect()
+    }
+
+    private fun showFallbackError(message: String) {
+        val escaped = message
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+        val html = """
+            <!DOCTYPE html>
+            <html lang="nl">
+            <body style="background:#131a22;color:#e8eef5;font-family:sans-serif;padding:24px;">
+              <h2>Dashboard kon niet laden</h2>
+              <p>$escaped</p>
+              <p style="color:#93a4b8;">Controleer app/src/main/assets/index.html en de CSS/JS-syntax.</p>
+            </body>
+            </html>
+        """.trimIndent()
+        webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
     }
 
     private fun ensureBluetoothPermissionsAndConnect() {
