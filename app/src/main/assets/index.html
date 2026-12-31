@@ -1,494 +1,186 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fiat Sedici M16A — Dashboard</title>
-  <style>
-    :root {
-      --bg: #0b0f14;
-      --panel: #131a22;
-      --panel-2: #19222d;
-      --border: #283545;
-      --text: #e8eef5;
-      --muted: #93a4b8;
-      --ok: #2ecc71;
-      --warn: #f39c12;
-      --bad: #e74c3c;
-      --ice: #38bdf8;
-      --accent: #60a5fa;
-    }
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-    }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 13px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--warn);
-    }
-    .dot.ok { background: var(--ok); }
-    .dot.bad { background: var(--bad); }
-
-    .controls { display: flex; flex-wrap: wrap; gap: 6px; }
-    button {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 11px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button:hover { border-color: var(--accent); }
-    button.primary { background: #1d4ed8; border-color: #3b82f6; }
-    button.danger { background: #7f1d1d; border-color: #ef4444; }
-    button.live-on { background: #14532d; border-color: var(--ok); }
-
-    .dashboard-grid {
-      display: grid;
-      grid-template-columns: minmax(210px, 1fr) minmax(320px, 1.45fr) minmax(240px, 1.15fr);
-      gap: 10px;
-      flex: 1;
-    }
-    @media (max-width: 900px) {
-      .dashboard-grid { grid-template-columns: 1fr; }
-    }
-    .panel {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .panel-title {
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--muted);
-      font-weight: 700;
-    }
-    .dtc-panel { grid-column: 1 / -1; }
-
-    .trip-log {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-height: 170px;
-      overflow-y: auto;
-      font-size: 12px;
-    }
-    .trip-entry {
-      background: var(--panel-2);
-      border-radius: 7px;
-      padding: 7px 9px;
-      border-left: 3px solid var(--accent);
-    }
-    .trip-stats {
-      margin-top: auto;
-      background: var(--panel-2);
-      border-radius: 8px;
-      padding: 10px;
-      font-size: 13px;
-      display: grid;
-      gap: 4px;
-    }
-
-    .speed-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      background: var(--panel-2);
-      border-radius: 10px;
-      padding: 10px 14px;
-    }
-    .speed-val { font-size: 38px; font-weight: 800; line-height: 1; }
-    .muted { color: var(--muted); font-size: 12px; }
-
-    .gauges-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .gauge-card {
-      background: var(--panel-2);
-      border-radius: 10px;
-      padding: 12px;
-      text-align: center;
-    }
-    .gauge-val { font-size: 26px; font-weight: 800; margin-top: 4px; }
-
-    .temp-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .mini-box {
-      background: var(--panel-2);
-      border-radius: 8px;
-      padding: 10px;
-      text-align: center;
-    }
-    .mini-val { font-size: 20px; font-weight: 700; margin-top: 2px; }
-
-    .bar-track {
-      position: relative;
-      height: 14px;
-      background: var(--bg);
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      overflow: hidden;
-      margin-top: 6px;
-    }
-    .bar-center {
-      position: absolute;
-      left: 50%;
-      top: 0;
-      bottom: 0;
-      width: 2px;
-      background: var(--muted);
-      transform: translateX(-50%);
-    }
-    .bar-fill {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 50%;
-      width: 0;
-      background: var(--ok);
-      transition: width 0.2s ease, left 0.2s ease, background 0.2s ease;
-    }
-
-    .metrics-list {
-      display: grid;
-      gap: 6px;
-      font-size: 13px;
-    }
-    .metric-row {
-      display: flex;
-      justify-content: space-between;
-      background: var(--panel-2);
-      padding: 8px 10px;
-      border-radius: 8px;
-    }
-    .dtc-box {
-      background: var(--panel-2);
-      border-radius: 8px;
-      padding: 10px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sedici Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#0b0f14;color:#e8eef5;font:14px system-ui,sans-serif;display:flex;flex-direction:column;padding:8px}
+header{display:flex;align-items:center;margin-bottom:8px}
+#status{flex:1;color:#f39c12;font-weight:600}
+#status.ok{color:#2ecc71}#status.bad{color:#ff7b6b}
+button{background:#1c2733;color:#e8eef5;border:1px solid #34465a;border-radius:8px;padding:10px 14px;font-size:14px;margin-left:6px}
+button.on{background:#1d4ed8}
+button.danger{background:#7f1d1d;border-color:#ef4444}
+main{flex:1;min-height:0;display:grid;grid-template-columns:1.2fr 1fr;grid-gap:8px}
+.gauges{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;grid-gap:6px;min-height:0}
+.g{background:#131a22;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.g b{font-size:32px;line-height:1.1}
+.g span{color:#93a4b8;font-size:12px}
+.g.alarm{background:#4a1d1d}
+aside{background:#131a22;border-radius:10px;padding:10px;display:flex;flex-direction:column;min-height:0}
+.bar{display:flex;align-items:center;margin-bottom:6px}
+.bar h2{flex:1;font-size:16px}
+#list{flex:1;overflow-y:auto}
+.code{border-left:4px solid #f39c12;background:#1c2733;border-radius:6px;padding:8px;margin-bottom:6px}
+.code small{display:block;color:#93a4b8;margin-top:2px}
+footer{display:flex;align-items:center;margin-top:8px;color:#93a4b8}
+#trip{flex:1}
+dialog,.modal{display:none;position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center}
+.modal.show{display:flex}
+.modal div{background:#1c2733;border-radius:12px;padding:20px;max-width:420px}
+.modal p{margin-bottom:14px}
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <strong>Fiat Sedici 2008 (M16A)</strong>
-      <span class="status-pill">
-        <span id="statusDot" class="dot"></span>
-        <span id="obdStatus">Wachten op Bluetooth OBD...</span>
-      </span>
+<header>
+  <div id="status">Opstarten...</div>
+  <button id="adapter">Adapter</button>
+  <button id="demo">Demo</button>
+</header>
+<main>
+  <section class="gauges">
+    <div class="g"><b id="speed">--</b><span>km/h</span></div>
+    <div class="g"><b id="rpm">--</b><span>toeren per minuut</span></div>
+    <div class="g"><b id="load">--</b><span>motorbelasting %</span></div>
+    <div class="g" id="coolantBox"><b id="coolant">--</b><span>koelvloeistof °C</span></div>
+    <div class="g" id="voltBox"><b id="volt">--</b><span>boordspanning V</span></div>
+    <div class="g"><b id="iat">--</b><span>inlaatlucht °C</span></div>
+    <div class="g" id="stftBox"><b id="stft">--</b><span>brandstoftrim kort %</span></div>
+    <div class="g" id="ltftBox"><b id="ltft">--</b><span>brandstoftrim lang %</span></div>
+    <div class="g"><b id="timing">--</b><span>ontsteking °</span></div>
+  </section>
+  <aside>
+    <div class="bar">
+      <h2>Foutcodes <span id="mil"></span></h2>
+      <button id="read">Uitlezen</button>
+      <button id="clear" class="danger">Wissen</button>
     </div>
-    <div class="controls">
-      <button id="btnTrip" class="primary" type="button">Start rit</button>
-      <button id="btnDemo" type="button">Demo-modus</button>
-      <button id="btnClearTrips" class="danger" type="button">Wis ritten</button>
-    </div>
-  </header>
+    <div id="list">Nog niet uitgelezen.</div>
+  </aside>
+</main>
+<footer>
+  <div id="trip">Geen rit actief</div>
+  <button id="tripBtn">Start rit</button>
+  <button id="history">Ritten</button>
+</footer>
+<div class="modal" id="modal"><div><p id="text"></p><button id="yes" class="danger">Wissen</button><button id="no">Sluiten</button></div></div>
+<script src="dtc.js"></script>
+<script>
+var demo = null, trip = null, speed = 0, lastSpeedAt = 0;
+function $(id) { return document.getElementById(id); }
+function native(name) {
+  if (window.Android) window.Android[name]();
+}
+function show(id, value, digits) {
+  if (typeof value === 'number') $(id).textContent = value.toFixed(digits || 0);
+}
+function alarm(id, on) { $(id + 'Box').classList.toggle('alarm', on); }
 
-  <main class="dashboard-grid">
-    <section class="panel">
-      <div class="panel-title">Rittenbeheer</div>
-      <div id="tripLog" class="trip-log">
-        <div class="trip-entry">Geen opgeslagen ritten.</div>
-      </div>
-      <div class="trip-stats">
-        <div>Actieve rit: <strong id="activeTripTime">00:00</strong></div>
-        <div>Afstand (schatting): <strong id="tripDist">0.0 km</strong></div>
-        <div>Totaal ritten: <strong id="tripCount">0</strong></div>
-      </div>
-    </section>
+function setStatus(text, state) { $('status').textContent = text; $('status').className = state; }
+function render(d) {
+  show('speed', d.speed); show('rpm', d.rpm); show('load', d.load);
+  show('coolant', d.coolant); show('volt', d.volt, 1); show('iat', d.iat);
+  show('stft', d.stft, 1); show('ltft', d.ltft, 1); show('timing', d.timing, 1);
+  if ('coolant' in d) alarm('coolant', d.coolant > 105);
+  if ('volt' in d) alarm('volt', d.volt < 12 || d.volt > 15);
+  if ('stft' in d) alarm('stft', Math.abs(d.stft) > 15);
+  if ('ltft' in d) alarm('ltft', Math.abs(d.ltft) > 10);
+  if ('mil' in d) $('mil').textContent = d.mil ? '(motorlampje aan)' : '';
+  if ('speed' in d) {
+    var now = Date.now();
+    // Alleen afstand tellen als de metingen elkaar kort opvolgen.
+    if (trip && now - lastSpeedAt < 5000) trip.km += (speed + d.speed) / 2 * (now - lastSpeedAt) / 3600000;
+    speed = d.speed; lastSpeedAt = now;
+  }
+}
+function renderDtc(r, label) {
+  var list = $('list');
+  list.innerHTML = '';
+  function add(text) { var p = document.createElement('p'); p.textContent = text; list.appendChild(p); }
+  function group(codes, title) {
+    if (codes === null) { add(title + ': uitlezen mislukt.'); return; }
+    if (!codes.length) { add(title + ': geen.'); return; }
+    add(title + ':');
+    codes.forEach(function (c) {
+      var info = dtcInfo(c), box = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small');
+      box.className = 'code';
+      b.textContent = c + ' ' + info[0];
+      s.textContent = 'Controleer: ' + info[1];
+      box.appendChild(b); box.appendChild(s); list.appendChild(box);
+    });
+  }
+  if (label) add(label);
+  group(r.stored, 'Opgeslagen');
+  group(r.pending, 'In afwachting');
+}
 
-    <section class="panel">
-      <div class="panel-title">Live meters</div>
-      <div class="speed-row">
-        <div>
-          <div class="muted">Snelheid</div>
-          <div id="speedVal" class="speed-val">0</div>
-        </div>
-        <div class="muted">km/h</div>
-      </div>
+// Aangeroepen door de Android-app. Tijdens de demo worden echte gegevens genegeerd.
+window.onStatus = function (t, s) { if (!demo) setStatus(t, s); };
+window.onData = function (d) { if (!demo) render(d); };
+window.onDtc = function (r) { if (!demo) renderDtc(r); };
+window.onClear = function (msg) { ask(msg, false); };
 
-      <div class="gauges-row">
-        <div class="gauge-card">
-          <div class="muted">Toerental</div>
-          <div id="rpmVal" class="gauge-val">0</div>
-          <div class="muted">RPM</div>
-        </div>
-        <div class="gauge-card">
-          <div class="muted">Belasting</div>
-          <div id="loadVal" class="gauge-val">0%</div>
-          <div class="muted">Engine Load</div>
-        </div>
-      </div>
+function ask(text, confirmable) {
+  $('text').textContent = text;
+  $('yes').style.display = confirmable ? '' : 'none';
+  $('modal').classList.add('show');
+}
+$('no').onclick = function () { $('modal').classList.remove('show'); };
+$('yes').onclick = function () { $('modal').classList.remove('show'); native('clearDtc'); };
+$('clear').onclick = function () {
+  if (demo) { ask('Wissen werkt niet in de demo.', false); return; }
+  if (!$('status').classList.contains('ok')) { ask('Geen verbinding met de auto.', false); return; }
+  ask('Lees de codes eerst uit en noteer ze. Wissen zet ook de zelftests terug (van belang vlak voor de APK) en verhelpt de oorzaak niet. Motor uit, contact aan.', true);
+};
+$('read').onclick = function () {
+  if (demo) return;
+  if (!$('status').classList.contains('ok')) { ask('Geen verbinding met de auto.', false); return; }
+  $('list').textContent = 'Uitlezen...';
+  native('readDtc');
+};
+$('adapter').onclick = function () { native('chooseAdapter'); };
+$('demo').onclick = function () {
+  if (demo) { location.reload(); return; }
+  var t = 0;
+  this.textContent = 'Stop demo'; this.className = 'on';
+  if (trip) toggleTrip();
+  setStatus('DEMO: dit zijn geen echte waarden', 'wait');
+  renderDtc({stored: ['P0420'], pending: ['P0171']}, 'Voorbeeldcodes:');
+  demo = setInterval(function () {
+    t += 0.2;
+    render({speed: 50 + 40 * Math.sin(t), rpm: 2000 + 900 * Math.sin(t), load: 40 + 30 * Math.sin(t),
+      coolant: 88, volt: 14.1, iat: 14, stft: 6 * Math.sin(t * 2), ltft: 2.3, timing: 14});
+  }, 400);
+};
 
-      <div class="temp-row">
-        <div class="mini-box">
-          <div class="muted">Koelvloeistof</div>
-          <div id="coolantVal" class="mini-val">-- °C</div>
-        </div>
-        <div class="mini-box">
-          <div class="muted">Accuspanning</div>
-          <div id="voltVal" class="mini-val">-- V</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-title">Motoranalyse &amp; trims</div>
-      <div>
-        <div class="metric-row">
-          <span>STFT (0106)</span>
-          <strong id="stftVal">0.0%</strong>
-        </div>
-        <div class="bar-track">
-          <div class="bar-center"></div>
-          <div id="stftBar" class="bar-fill"></div>
-        </div>
-      </div>
-      <div class="metrics-list">
-        <div class="metric-row">
-          <span>Ontsteking (010E)</span>
-          <strong id="timingVal">-- °</strong>
-        </div>
-        <div class="metric-row">
-          <span>Koelstatus</span>
-          <strong id="coolantState">Wachten</strong>
-        </div>
-        <div class="metric-row">
-          <span>Laadstatus</span>
-          <strong id="voltState">Wachten</strong>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel dtc-panel">
-      <div class="panel-title">Diagnose &amp; meldingen</div>
-      <div id="dtcBox" class="dtc-box">Geen foutcodes (DTC) ontvangen.</div>
-    </section>
-  </main>
-
-  <script>
-    (function () {
-      const state = {
-        tripActive: false,
-        tripStart: 0,
-        tripSeconds: 0,
-        tripDistanceKm: 0,
-        lastTick: 0,
-        lastSpeedKmh: 0,
-        demoTimer: null,
-        trips: []
-      };
-
-      try {
-        const saved = localStorage.getItem("sedici_trips_v1");
-        if (saved) state.trips = JSON.parse(saved) || [];
-      } catch (_) {}
-
-      function saveTrips() {
-        try {
-          localStorage.setItem("sedici_trips_v1", JSON.stringify(state.trips.slice(0, 30)));
-        } catch (_) {}
-      }
-
-      function renderTrips() {
-        const log = document.getElementById("tripLog");
-        const countEl = document.getElementById("tripCount");
-        countEl.textContent = String(state.trips.length);
-        if (!state.trips.length) {
-          log.innerHTML = '<div class="trip-entry">Geen opgeslagen ritten.</div>';
-          return;
-        }
-        log.innerHTML = state.trips
-          .map(t => `<div class="trip-entry"><strong>${t.date}</strong> — ${t.duration} · ${t.distance} km</div>`)
-          .join("");
-      }
-
-      function formatDuration(sec) {
-        const m = String(Math.floor(sec / 60)).padStart(2, "0");
-        const s = String(sec % 60).padStart(2, "0");
-        return `${m}:${s}`;
-      }
-
-      window.updateObdStatus = function (msg) {
-        const el = document.getElementById("obdStatus");
-        const dot = document.getElementById("statusDot");
-        el.textContent = msg || "Status onbekend";
-        dot.className = "dot";
-        if (/verbonden/i.test(msg)) dot.classList.add("ok");
-        else if (/uit|niet beschikbaar|geen obd|koppel/i.test(msg)) dot.classList.add("bad");
-      };
-
-      window.updateObdData = function (data) {
-        if (!data || typeof data !== "object") return;
-
-        if (typeof data.speed === "number") {
-          state.lastSpeedKmh = data.speed;
-          document.getElementById("speedVal").textContent = String(Math.round(data.speed));
-        }
-        if (typeof data.rpm === "number") {
-          document.getElementById("rpmVal").textContent = String(Math.round(data.rpm));
-        }
-        if (typeof data.load === "number") {
-          document.getElementById("loadVal").textContent = `${Math.round(data.load)}%`;
-        }
-        if (typeof data.coolant === "number") {
-          const c = Math.round(data.coolant);
-          document.getElementById("coolantVal").textContent = `${c} °C`;
-          const cs = document.getElementById("coolantState");
-          if (c < 60) cs.textContent = "Koud";
-          else if (c < 80) cs.textContent = "Opwarmend";
-          else if (c <= 103) cs.textContent = "Werktemperatuur";
-          else cs.textContent = "Te warm";
-        }
-        if (typeof data.volt === "number") {
-          const v = data.volt.toFixed(1);
-          document.getElementById("voltVal").textContent = `${v} V`;
-          const vs = document.getElementById("voltState");
-          if (data.volt < 12.2) vs.textContent = "Laag / accu";
-          else if (data.volt <= 14.8) vs.textContent = "Laadt normaal";
-          else vs.textContent = "Hoog";
-        }
-        if (typeof data.stft === "number") {
-          const stft = Math.max(-35, Math.min(35, data.stft));
-          document.getElementById("stftVal").textContent = `${stft >= 0 ? "+" : ""}${stft.toFixed(1)}%`;
-          const bar = document.getElementById("stftBar");
-          const pct = (Math.abs(stft) / 35) * 50;
-          bar.style.width = `${pct}%`;
-          if (stft >= 0) {
-            bar.style.left = "50%";
-          } else {
-            bar.style.left = `${50 - pct}%`;
-          }
-          bar.style.background = Math.abs(stft) > 12 ? "var(--warn)" : "var(--ok)";
-        }
-        if (typeof data.timing === "number") {
-          document.getElementById("timingVal").textContent = `${data.timing.toFixed(1)} °`;
-        }
-      };
-
-      setInterval(() => {
-        if (!state.tripActive) return;
-        state.tripSeconds += 1;
-        state.tripDistanceKm += state.lastSpeedKmh / 3600;
-        document.getElementById("activeTripTime").textContent = formatDuration(state.tripSeconds);
-        document.getElementById("tripDist").textContent = state.tripDistanceKm.toFixed(1);
-      }, 1000);
-
-      document.getElementById("btnTrip").addEventListener("click", (e) => {
-        const btn = e.currentTarget;
-        if (!state.tripActive) {
-          state.tripActive = true;
-          state.tripSeconds = 0;
-          state.tripDistanceKm = 0;
-          btn.textContent = "Stop rit";
-          btn.classList.remove("primary");
-          btn.classList.add("danger");
-        } else {
-          state.tripActive = false;
-          const now = new Date();
-          state.trips.unshift({
-            date: now.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }),
-            duration: formatDuration(state.tripSeconds),
-            distance: state.tripDistanceKm.toFixed(1)
-          });
-          saveTrips();
-          renderTrips();
-          btn.textContent = "Start rit";
-          btn.classList.remove("danger");
-          btn.classList.add("primary");
-        }
-      });
-
-      document.getElementById("btnDemo").addEventListener("click", (e) => {
-        const btn = e.currentTarget;
-        if (state.demoTimer) {
-          clearInterval(state.demoTimer);
-          state.demoTimer = null;
-          btn.classList.remove("live-on");
-          window.updateObdStatus("Demo gestopt");
-          return;
-        }
-        btn.classList.add("live-on");
-        window.updateObdStatus("Verbonden (Demo M16A)");
-        let phase = 0;
-        state.demoTimer = setInterval(() => {
-          phase += 0.35;
-          window.updateObdData({
-            rpm: 900 + Math.max(0, Math.sin(phase)) * 2800,
-            speed: Math.max(0, Math.sin(phase) * 95),
-            load: 25 + Math.abs(Math.cos(phase)) * 55,
-            coolant: 86,
-            volt: 14.1,
-            stft: Math.sin(phase * 1.7) * 8,
-            timing: 14.5
-          });
-        }, 400);
-      });
-
-      document.getElementById("btnClearTrips").addEventListener("click", () => {
-        state.trips = [];
-        saveTrips();
-        renderTrips();
-      });
-
-      renderTrips();
-    })();
-  </script>
+function load() { try { return JSON.parse(localStorage.getItem('trips')) || []; } catch (e) { return []; } }
+function minutes(ms) { return Math.floor(ms / 60000) + ' min'; }
+function toggleTrip() {
+  if (!trip) {
+    trip = {start: Date.now(), km: 0};
+    $('tripBtn').textContent = 'Stop rit';
+    $('trip').textContent = 'Rit gestart';
+    return;
+  }
+  var d = new Date(trip.start), all = load();
+  var line = d.toLocaleDateString('nl-NL') + ' ' + d.toLocaleTimeString('nl-NL').slice(0, 5) +
+    ', ' + minutes(Date.now() - trip.start) + ', ' + trip.km.toFixed(1) + ' km';
+  if (!demo) { all.unshift(line); try { localStorage.setItem('trips', JSON.stringify(all.slice(0, 50))); } catch (e) {} }
+  trip = null;
+  $('tripBtn').textContent = 'Start rit';
+  $('trip').textContent = 'Laatste rit: ' + line;
+}
+$('tripBtn').onclick = toggleTrip;
+$('history').onclick = function () {
+  ask(load().slice(0, 10).join(' | ') || 'Nog geen ritten opgeslagen.', false);
+};
+setInterval(function () {
+  if (trip) $('trip').textContent = 'Rit: ' + minutes(Date.now() - trip.start) + ', ' + trip.km.toFixed(1) + ' km';
+}, 1000);
+native('ready');
+</script>
 </body>
 </html>
