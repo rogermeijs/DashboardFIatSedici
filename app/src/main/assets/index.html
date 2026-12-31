@@ -18,7 +18,12 @@
       --ice: #38bdf8;
       --accent: #60a5fa;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
     body {
       background: var(--bg);
       color: var(--text);
@@ -40,17 +45,32 @@
       padding: 8px 12px;
       font-size: 13px;
     }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
     .status-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 3px 9px;
+      padding: 4px 10px;
       border-radius: 999px;
       background: var(--panel-2);
       border: 1px solid var(--border);
       font-size: 12px;
       color: var(--muted);
     }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+    }
+    .dot.ok { background: var(--ok); }
+    .dot.bad { background: var(--bad); }
+
     .controls { display: flex; flex-wrap: wrap; gap: 6px; }
     button {
       background: var(--panel-2);
@@ -65,7 +85,6 @@
     button:hover { border-color: var(--accent); }
     button.primary { background: #1d4ed8; border-color: #3b82f6; }
     button.danger { background: #7f1d1d; border-color: #ef4444; }
-    button.airco-on { background: #0369a1; border-color: var(--ice); color: #e0f2fe; }
     button.live-on { background: #14532d; border-color: var(--ok); }
 
     .dashboard-grid {
@@ -73,6 +92,9 @@
       grid-template-columns: minmax(210px, 1fr) minmax(320px, 1.45fr) minmax(240px, 1.15fr);
       gap: 10px;
       flex: 1;
+    }
+    @media (max-width: 900px) {
+      .dashboard-grid { grid-template-columns: 1fr; }
     }
     .panel {
       background: var(--panel);
@@ -96,7 +118,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: 150px;
+      max-height: 170px;
       overflow-y: auto;
       font-size: 12px;
     }
@@ -116,29 +138,16 @@
       gap: 4px;
     }
 
-    .frost-banner {
-      display: none;
-      text-align: center;
-      padding: 6px;
-      border-radius: 8px;
-      background: rgba(56, 189, 248, 0.16);
-      border: 1px solid var(--ice);
-      color: #bae6fd;
-      font-weight: 700;
-      font-size: 13px;
-    }
-    .frost-banner.active { display: block; }
-
     .speed-row {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
       background: var(--panel-2);
       border-radius: 10px;
-      padding: 8px 12px;
+      padding: 10px 14px;
     }
-    .speed-val { font-size: 34px; font-weight: 800; line-height: 1; }
-    .muted { color: var(--muted); font-size: 13px; }
+    .speed-val { font-size: 38px; font-weight: 800; line-height: 1; }
+    .muted { color: var(--muted); font-size: 12px; }
 
     .gauges-row {
       display: grid;
@@ -148,17 +157,11 @@
     .gauge-card {
       background: var(--panel-2);
       border-radius: 10px;
-      padding: 8px;
+      padding: 12px;
       text-align: center;
     }
-    .gauge-val { font-size: 16px; font-weight: 800; margin-top: -8px; }
+    .gauge-val { font-size: 26px; font-weight: 800; margin-top: 4px; }
 
-    .car-wrap {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 210px;
-    }
     .temp-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -167,15 +170,15 @@
     .mini-box {
       background: var(--panel-2);
       border-radius: 8px;
-      padding: 8px;
+      padding: 10px;
       text-align: center;
     }
-    .mini-val { font-size: 18px; font-weight: 700; }
+    .mini-val { font-size: 20px; font-weight: 700; margin-top: 2px; }
 
     .bar-track {
       position: relative;
       height: 14px;
-      background: #0b0f14;
+      background: var(--bg);
       border-radius: 999px;
       border: 1px solid var(--border);
       overflow: hidden;
@@ -188,4 +191,304 @@
       bottom: 0;
       width: 2px;
       background: var(--muted);
-      transform: translateX(-50
+      transform: translateX(-50%);
+    }
+    .bar-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 0;
+      background: var(--ok);
+      transition: width 0.2s ease, left 0.2s ease, background 0.2s ease;
+    }
+
+    .metrics-list {
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      background: var(--panel-2);
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+    .dtc-box {
+      background: var(--panel-2);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <strong>Fiat Sedici 2008 (M16A)</strong>
+      <span class="status-pill">
+        <span id="statusDot" class="dot"></span>
+        <span id="obdStatus">Wachten op Bluetooth OBD...</span>
+      </span>
+    </div>
+    <div class="controls">
+      <button id="btnTrip" class="primary" type="button">Start rit</button>
+      <button id="btnDemo" type="button">Demo-modus</button>
+      <button id="btnClearTrips" class="danger" type="button">Wis ritten</button>
+    </div>
+  </header>
+
+  <main class="dashboard-grid">
+    <section class="panel">
+      <div class="panel-title">Rittenbeheer</div>
+      <div id="tripLog" class="trip-log">
+        <div class="trip-entry">Geen opgeslagen ritten.</div>
+      </div>
+      <div class="trip-stats">
+        <div>Actieve rit: <strong id="activeTripTime">00:00</strong></div>
+        <div>Afstand (schatting): <strong id="tripDist">0.0 km</strong></div>
+        <div>Totaal ritten: <strong id="tripCount">0</strong></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">Live meters</div>
+      <div class="speed-row">
+        <div>
+          <div class="muted">Snelheid</div>
+          <div id="speedVal" class="speed-val">0</div>
+        </div>
+        <div class="muted">km/h</div>
+      </div>
+
+      <div class="gauges-row">
+        <div class="gauge-card">
+          <div class="muted">Toerental</div>
+          <div id="rpmVal" class="gauge-val">0</div>
+          <div class="muted">RPM</div>
+        </div>
+        <div class="gauge-card">
+          <div class="muted">Belasting</div>
+          <div id="loadVal" class="gauge-val">0%</div>
+          <div class="muted">Engine Load</div>
+        </div>
+      </div>
+
+      <div class="temp-row">
+        <div class="mini-box">
+          <div class="muted">Koelvloeistof</div>
+          <div id="coolantVal" class="mini-val">-- °C</div>
+        </div>
+        <div class="mini-box">
+          <div class="muted">Accuspanning</div>
+          <div id="voltVal" class="mini-val">-- V</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">Motoranalyse &amp; trims</div>
+      <div>
+        <div class="metric-row">
+          <span>STFT (0106)</span>
+          <strong id="stftVal">0.0%</strong>
+        </div>
+        <div class="bar-track">
+          <div class="bar-center"></div>
+          <div id="stftBar" class="bar-fill"></div>
+        </div>
+      </div>
+      <div class="metrics-list">
+        <div class="metric-row">
+          <span>Ontsteking (010E)</span>
+          <strong id="timingVal">-- °</strong>
+        </div>
+        <div class="metric-row">
+          <span>Koelstatus</span>
+          <strong id="coolantState">Wachten</strong>
+        </div>
+        <div class="metric-row">
+          <span>Laadstatus</span>
+          <strong id="voltState">Wachten</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel dtc-panel">
+      <div class="panel-title">Diagnose &amp; meldingen</div>
+      <div id="dtcBox" class="dtc-box">Geen foutcodes (DTC) ontvangen.</div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const state = {
+        tripActive: false,
+        tripStart: 0,
+        tripSeconds: 0,
+        tripDistanceKm: 0,
+        lastTick: 0,
+        lastSpeedKmh: 0,
+        demoTimer: null,
+        trips: []
+      };
+
+      try {
+        const saved = localStorage.getItem("sedici_trips_v1");
+        if (saved) state.trips = JSON.parse(saved) || [];
+      } catch (_) {}
+
+      function saveTrips() {
+        try {
+          localStorage.setItem("sedici_trips_v1", JSON.stringify(state.trips.slice(0, 30)));
+        } catch (_) {}
+      }
+
+      function renderTrips() {
+        const log = document.getElementById("tripLog");
+        const countEl = document.getElementById("tripCount");
+        countEl.textContent = String(state.trips.length);
+        if (!state.trips.length) {
+          log.innerHTML = '<div class="trip-entry">Geen opgeslagen ritten.</div>';
+          return;
+        }
+        log.innerHTML = state.trips
+          .map(t => `<div class="trip-entry"><strong>${t.date}</strong> — ${t.duration} · ${t.distance} km</div>`)
+          .join("");
+      }
+
+      function formatDuration(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
+        return `${m}:${s}`;
+      }
+
+      window.updateObdStatus = function (msg) {
+        const el = document.getElementById("obdStatus");
+        const dot = document.getElementById("statusDot");
+        el.textContent = msg || "Status onbekend";
+        dot.className = "dot";
+        if (/verbonden/i.test(msg)) dot.classList.add("ok");
+        else if (/uit|niet beschikbaar|geen obd|koppel/i.test(msg)) dot.classList.add("bad");
+      };
+
+      window.updateObdData = function (data) {
+        if (!data || typeof data !== "object") return;
+
+        if (typeof data.speed === "number") {
+          state.lastSpeedKmh = data.speed;
+          document.getElementById("speedVal").textContent = String(Math.round(data.speed));
+        }
+        if (typeof data.rpm === "number") {
+          document.getElementById("rpmVal").textContent = String(Math.round(data.rpm));
+        }
+        if (typeof data.load === "number") {
+          document.getElementById("loadVal").textContent = `${Math.round(data.load)}%`;
+        }
+        if (typeof data.coolant === "number") {
+          const c = Math.round(data.coolant);
+          document.getElementById("coolantVal").textContent = `${c} °C`;
+          const cs = document.getElementById("coolantState");
+          if (c < 60) cs.textContent = "Koud";
+          else if (c < 80) cs.textContent = "Opwarmend";
+          else if (c <= 103) cs.textContent = "Werktemperatuur";
+          else cs.textContent = "Te warm";
+        }
+        if (typeof data.volt === "number") {
+          const v = data.volt.toFixed(1);
+          document.getElementById("voltVal").textContent = `${v} V`;
+          const vs = document.getElementById("voltState");
+          if (data.volt < 12.2) vs.textContent = "Laag / accu";
+          else if (data.volt <= 14.8) vs.textContent = "Laadt normaal";
+          else vs.textContent = "Hoog";
+        }
+        if (typeof data.stft === "number") {
+          const stft = Math.max(-35, Math.min(35, data.stft));
+          document.getElementById("stftVal").textContent = `${stft >= 0 ? "+" : ""}${stft.toFixed(1)}%`;
+          const bar = document.getElementById("stftBar");
+          const pct = (Math.abs(stft) / 35) * 50;
+          bar.style.width = `${pct}%`;
+          if (stft >= 0) {
+            bar.style.left = "50%";
+          } else {
+            bar.style.left = `${50 - pct}%`;
+          }
+          bar.style.background = Math.abs(stft) > 12 ? "var(--warn)" : "var(--ok)";
+        }
+        if (typeof data.timing === "number") {
+          document.getElementById("timingVal").textContent = `${data.timing.toFixed(1)} °`;
+        }
+      };
+
+      setInterval(() => {
+        if (!state.tripActive) return;
+        state.tripSeconds += 1;
+        state.tripDistanceKm += state.lastSpeedKmh / 3600;
+        document.getElementById("activeTripTime").textContent = formatDuration(state.tripSeconds);
+        document.getElementById("tripDist").textContent = state.tripDistanceKm.toFixed(1);
+      }, 1000);
+
+      document.getElementById("btnTrip").addEventListener("click", (e) => {
+        const btn = e.currentTarget;
+        if (!state.tripActive) {
+          state.tripActive = true;
+          state.tripSeconds = 0;
+          state.tripDistanceKm = 0;
+          btn.textContent = "Stop rit";
+          btn.classList.remove("primary");
+          btn.classList.add("danger");
+        } else {
+          state.tripActive = false;
+          const now = new Date();
+          state.trips.unshift({
+            date: now.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }),
+            duration: formatDuration(state.tripSeconds),
+            distance: state.tripDistanceKm.toFixed(1)
+          });
+          saveTrips();
+          renderTrips();
+          btn.textContent = "Start rit";
+          btn.classList.remove("danger");
+          btn.classList.add("primary");
+        }
+      });
+
+      document.getElementById("btnDemo").addEventListener("click", (e) => {
+        const btn = e.currentTarget;
+        if (state.demoTimer) {
+          clearInterval(state.demoTimer);
+          state.demoTimer = null;
+          btn.classList.remove("live-on");
+          window.updateObdStatus("Demo gestopt");
+          return;
+        }
+        btn.classList.add("live-on");
+        window.updateObdStatus("Verbonden (Demo M16A)");
+        let phase = 0;
+        state.demoTimer = setInterval(() => {
+          phase += 0.35;
+          window.updateObdData({
+            rpm: 900 + Math.max(0, Math.sin(phase)) * 2800,
+            speed: Math.max(0, Math.sin(phase) * 95),
+            load: 25 + Math.abs(Math.cos(phase)) * 55,
+            coolant: 86,
+            volt: 14.1,
+            stft: Math.sin(phase * 1.7) * 8,
+            timing: 14.5
+          });
+        }, 400);
+      });
+
+      document.getElementById("btnClearTrips").addEventListener("click", () => {
+        state.trips = [];
+        saveTrips();
+        renderTrips();
+      });
+
+      renderTrips();
+    })();
+  </script>
+</body>
+</html>
