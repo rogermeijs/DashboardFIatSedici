@@ -1,311 +1,240 @@
 package nl.sedici.dashboard
 
-import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.AlertDialog
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
-import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
+import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
-import android.webkit.RenderProcessGoneDetail
+import android.view.WindowManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
-import java.io.InputStream
-import java.io.OutputStream
 import java.util.UUID
-import java.util.concurrent.Executors
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.concurrent.thread
 
-class MainActivity : AppCompatActivity() {
+@SuppressLint("MissingPermission")
+class MainActivity : Activity() {
 
     private lateinit var webView: WebView
-    private val ioExecutor = Executors.newSingleThreadExecutor()
-
-    @Volatile
-    private var running = false
-    private var socket: BluetoothSocket? = null
-
     private val sppUuid: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
+    private val requests = ConcurrentLinkedQueue<String>()
 
-    private val permissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { _ ->
-        startObdLoop()
-    }
+    @Volatile private var alive = true
+    @Volatile private var socket: BluetoothSocket? = null
+    @Volatile private var lastStatus = "Opstarten..."
+    @Volatile private var lastState = "wait"
+    private var worker: Thread? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        webView = WebView(this).apply {
-            setBackgroundColor(Color.parseColor("#131a22"))
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.allowFileAccess = true
-            settings.cacheMode = WebSettings.LOAD_NO_CACHE
-
-            webViewClient = object : WebViewClient() {
-                override fun onPageFinished(view: WebView?, url: String?) {
-                    super.onPageFinished(view, url)
-                    pushStatus("WebView gereed")
-                }
-
-                override fun onReceivedError(
-                    view: WebView?,
-                    request: WebResourceRequest?,
-                    error: WebResourceError?
-                ) {
-                    super.onReceivedError(view, request, error)
-                    if (request?.isForMainFrame == true) {
-                        val msg = error?.description?.toString() ?: "Onbekende WebView-fout"
-                        showFallbackError(msg)
-                    }
-                }
-
-                override fun onRenderProcessGone(
-                    view: WebView?,
-                    detail: RenderProcessGoneDetail?
-                ): Boolean {
-                    running = false
-                    closeSocketQuietly()
-                    recreate()
-                    return true
-                }
-            }
-            webChromeClient = WebChromeClient()
-            loadUrl("file:///android_asset/index.html")
-        }
+        webView = WebView(this)
+        webView.setBackgroundColor(Color.parseColor("#0b0f14"))
+        webView.settings.javaScriptEnabled = true
+        webView.settings.domStorageEnabled = true
+        webView.setWebViewClient(WebViewClient())
+        webView.setWebChromeClient(WebChromeClient())
+        // Alleen onze eigen pagina uit de app wordt geladen.
+        webView.addJavascriptInterface(Bridge(), "Android")
+        webView.loadUrl("file:///android_asset/index.html")
         setContentView(webView)
 
-        ensureBluetoothPermissionsAndConnect()
+        if (hasPermission()) startWorker()
+        else requestPermissions(
+            arrayOf("android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN"), 1
+        )
     }
 
-    private fun showFallbackError(message: String) {
-        val escaped = message
-            .replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-        val html = """
-            <!DOCTYPE html>
-            <html lang="nl">
-            <body style="background:#131a22;color:#e8eef5;font-family:sans-serif;padding:24px;">
-              <h2>Dashboard kon niet laden</h2>
-              <p>$escaped</p>
-              <p style="color:#93a4b8;">Controleer app/src/main/assets/index.html en de CSS/JS-syntax.</p>
-            </body>
-            </html>
-        """.trimIndent()
-        webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+    private fun hasPermission(): Boolean =
+        Build.VERSION.SDK_INT < 31 ||
+            checkSelfPermission("android.permission.BLUETOOTH_CONNECT") == PackageManager.PERMISSION_GRANTED
+
+    override fun onRequestPermissionsResult(code: Int, permissions: Array<String>, results: IntArray) {
+        if (hasPermission()) startWorker()
+        else status("Geen Bluetooth-toestemming: zet 'Apparaten in de buurt' aan bij de app-instellingen", "bad")
     }
 
-    private fun ensureBluetoothPermissionsAndConnect() {
-        val needed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            listOf(
-                Manifest.permission.BLUETOOTH_CONNECT,
-                Manifest.permission.BLUETOOTH_SCAN
-            )
-        } else {
-            listOf(
-                Manifest.permission.BLUETOOTH,
-                Manifest.permission.BLUETOOTH_ADMIN
-            )
-        }
-
-        val missing = needed.filter {
-            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
-        }
-
-        if (missing.isEmpty()) {
-            startObdLoop()
-        } else {
-            permissionLauncher.launch(missing.toTypedArray())
-        }
+    override fun onResume() {
+        super.onResume()
+        if (hasPermission()) startWorker()
     }
 
-    @SuppressLint("MissingPermission")
-    private fun startObdLoop() {
-        if (running) return
-        running = true
-
-        ioExecutor.execute {
-            runObdPollingLoop()
-        }
+    inner class Bridge {
+        @JavascriptInterface fun ready() = status(lastStatus, lastState)
+        @JavascriptInterface fun readDtc() { requests.add("read") }
+        @JavascriptInterface fun clearDtc() { requests.add("clear") }
+        @JavascriptInterface fun chooseAdapter() { runOnUiThread { showAdapterDialog() } }
     }
 
-    @SuppressLint("MissingPermission")
-    private fun runObdPollingLoop() {
-        val bluetoothManager = getSystemService(BluetoothManager::class.java)
-        val adapter: BluetoothAdapter? = bluetoothManager?.adapter
+    private fun prefs() = getSharedPreferences("sedici", Context.MODE_PRIVATE)
 
-        if (adapter == null || !adapter.isEnabled) {
-            pushStatus("Bluetooth uit / niet beschikbaar")
-            running = false
+    private fun showAdapterDialog() {
+        if (!hasPermission()) return
+        val bt = BluetoothAdapter.getDefaultAdapter() ?: return
+        val devices = bt.bondedDevices.toList()
+        if (devices.isEmpty()) {
+            status("Geen gekoppelde apparaten: koppel eerst de adapter in Android (pincode 1234)", "bad")
             return
         }
+        val names = devices.map { "${it.name ?: "Onbekend"}\n${it.address}" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Kies je OBD-adapter")
+            .setItems(names) { _, i ->
+                prefs().edit().putString("adapter", devices[i].address).apply()
+                closeSocket()          // de lus verbindt daarna met de nieuwe keuze
+            }
+            .show()
+    }
 
-        val device: BluetoothDevice? = adapter.bondedDevices?.firstOrNull { dev ->
-            val name = dev.name ?: ""
-            name.contains("iCar", ignoreCase = true) ||
-                name.contains("Vgate", ignoreCase = true) ||
-                name.contains("OBD", ignoreCase = true)
-        }
+    private fun findDevice(bt: BluetoothAdapter): BluetoothDevice? {
+        val bonded = bt.bondedDevices
+        val saved = prefs().getString("adapter", null)
+        bonded.firstOrNull { it.address == saved }?.let { return it }
+        val keys = listOf("vlink", "v-link", "icar", "vgate", "obd", "elm327")
+        return bonded
+            .filter { d -> keys.any { (d.name ?: "").lowercase().contains(it) } }
+            .sortedBy { if ((it.name ?: "").lowercase().startsWith("ios")) 1 else 0 }
+            .firstOrNull()
+    }
 
-        if (device == null) {
-            pushStatus("Koppel iCar Pro in Android Bluetooth")
-            running = false
-            return
-        }
-
-        while (running && !Thread.currentThread().isInterrupted) {
-            try {
-                pushStatus("Verbinden met ${device.name ?: device.address}...")
-                val btSocket = device.createRfcommSocketToServiceRecord(sppUuid)
-                socket = btSocket
-                btSocket.connect()
-
-                val outStream = btSocket.outputStream
-                val inStream = btSocket.inputStream
-
-                sendCmd(outStream, inStream, "ATZ")
-                sendCmd(outStream, inStream, "ATE0")
-                sendCmd(outStream, inStream, "ATL0")
-                sendCmd(outStream, inStream, "ATH0")
-                sendCmd(outStream, inStream, "ATSP0")
-                pushStatus("Verbonden (${device.name ?: "iCar Pro"})")
-
-                while (running && !Thread.currentThread().isInterrupted && btSocket.isConnected) {
-                    val rpm = parsePid(sendCmd(outStream, inStream, "010C")) { b ->
-                        if (b.size >= 2) ((b[0] * 256) + b[1]) / 4.0 else null
+    private fun startWorker() {
+        if (worker?.isAlive == true) return
+        worker = thread {
+            while (alive) {
+                try {
+                    val bt = BluetoothAdapter.getDefaultAdapter()
+                    val device = if (bt != null && bt.isEnabled) findDevice(bt) else null
+                    when {
+                        bt == null || !bt.isEnabled -> status("Bluetooth staat uit", "bad")
+                        device == null -> status("Geen adapter gevonden: koppel hem in Android of kies 'Adapter'", "bad")
+                        else -> session(bt, device)
                     }
-                    val speed = parsePid(sendCmd(outStream, inStream, "010D")) { b ->
-                        if (b.isNotEmpty()) b[0].toDouble() else null
-                    }
-                    val load = parsePid(sendCmd(outStream, inStream, "0104")) { b ->
-                        if (b.isNotEmpty()) (b[0] * 100.0) / 255.0 else null
-                    }
-                    val coolant = parsePid(sendCmd(outStream, inStream, "0105")) { b ->
-                        if (b.isNotEmpty()) (b[0] - 40).toDouble() else null
-                    }
-                    val stft = parsePid(sendCmd(outStream, inStream, "0106")) { b ->
-                        if (b.isNotEmpty()) ((b[0] - 128) * 100.0) / 128.0 else null
-                    }
-                    val timing = parsePid(sendCmd(outStream, inStream, "010E")) { b ->
-                        if (b.isNotEmpty()) (b[0] / 2.0) - 64.0 else null
-                    }
-                    val volt = parseVolt(sendCmd(outStream, inStream, "ATRV"))
-
-                    val payload = JSONObject().apply {
-                        rpm?.let { put("rpm", it) }
-                        speed?.let { put("speed", it) }
-                        load?.let { put("load", it) }
-                        coolant?.let { put("coolant", it) }
-                        stft?.let { put("stft", it) }
-                        timing?.let { put("timing", it) }
-                        volt?.let { put("volt", it) }
-                    }
-                    if (payload.length() > 0) {
-                        pushObdPayload(payload.toString())
-                    }
-                    Thread.sleep(350)
+                } catch (e: InterruptedException) {
+                    break
+                } catch (e: Exception) {
+                    status("Verbinding verbroken, opnieuw proberen", "bad")
                 }
-            } catch (_: IOException) {
-                if (running) {
-                    pushStatus("Geen OBD-verbinding — opnieuw...")
-                    closeSocketQuietly()
-                    try {
-                        Thread.sleep(2000)
-                    } catch (_: InterruptedException) {
-                        running = false
-                    }
-                }
-            } catch (_: InterruptedException) {
-                running = false
+                closeSocket()
+                try { Thread.sleep(3000) } catch (e: InterruptedException) { break }
             }
         }
     }
 
-    private fun sendCmd(out: OutputStream, input: InputStream, cmd: String): String {
-        out.write((cmd + "\r").toByteArray(Charsets.US_ASCII))
-        out.flush()
-
-        val sb = StringBuilder()
-        val deadline = System.currentTimeMillis() + 900L
-        var done = false
-        while (!done && System.currentTimeMillis() < deadline) {
-            if (input.available() > 0) {
-                val ch = input.read()
-                if (ch == -1) {
-                    done = true
-                } else {
-                    val c = ch.toChar()
-                    if (c == '>') {
-                        done = true
-                    } else {
-                        sb.append(c)
-                    }
-                }
-            } else {
-                Thread.sleep(15)
-            }
-        }
-        return sb.toString()
-    }
-
-    private fun parsePid(raw: String, parser: (List<Int>) -> Double?): Double? {
-        val cleaned = raw.replace(Regex("[^0-9A-Fa-f]"), " ")
-            .trim()
-            .split(Regex("\\s+"))
-        val idx = cleaned.indexOfFirst { it.equals("41", ignoreCase = true) }
-        if (idx == -1 || idx + 2 >= cleaned.size) return null
-        val bytes = cleaned.drop(idx + 2).mapNotNull { it.toIntOrNull(16) }
-        return if (bytes.isNotEmpty()) parser(bytes) else null
-    }
-
-    private fun parseVolt(raw: String): Double? {
-        val match = Regex("(\\d+\\.?\\d*)\\s*V?").find(raw) ?: return null
-        return match.groupValues[1].toDoubleOrNull()
-    }
-
-    private fun pushStatus(msg: String) {
-        val safe = JSONObject.quote(msg)
-        runOnUiThread {
-            if (::webView.isInitialized) {
-                webView.evaluateJavascript("window.updateObdStatus && window.updateObdStatus($safe);", null)
-            }
-        }
-    }
-
-    private fun pushObdPayload(json: String) {
-        runOnUiThread {
-            if (::webView.isInitialized) {
-                webView.evaluateJavascript("window.updateObdData && window.updateObdData($json);", null)
-            }
-        }
-    }
-
-    private fun closeSocketQuietly() {
+    private fun open(device: BluetoothDevice): BluetoothSocket {
         try {
-            socket?.close()
-        } catch (_: IOException) {
+            val s = device.createRfcommSocketToServiceRecord(sppUuid)
+            socket = s
+            s.connect()
+            return s
+        } catch (e: IOException) {
+            closeSocket()
+            val s = device.createInsecureRfcommSocketToServiceRecord(sppUuid)
+            socket = s
+            s.connect()
+            return s
         }
+    }
+
+    private fun session(bt: BluetoothAdapter, device: BluetoothDevice) {
+        status("Verbinden met ${device.name}...", "wait")
+        try { bt.cancelDiscovery() } catch (e: SecurityException) { /* niet nodig om door te gaan */ }
+        val s = open(device)
+        val elm = Elm(s.inputStream, s.outputStream)
+        elm.init()
+
+        var connected = false
+        while (alive && !connected) {
+            status("Adapter OK, auto zoeken (contact aan?)", "wait")
+            connected = elm.connectCar()
+            if (!connected) Thread.sleep(2000)
+        }
+        status("Verbonden met de auto", "ok")
+        requests.add("read")
+
+        var cycle = 0
+        var silent = 0
+        var speed = 0
+        var rpm = 0
+        while (alive) {
+            val data = JSONObject()
+            elm.pid("0C", 2)?.let { rpm = (it[0] * 256 + it[1]) / 4; data.put("rpm", rpm) }
+            elm.pid("0D", 1)?.let { speed = it[0]; data.put("speed", speed) }
+            elm.pid("04", 1)?.let { data.put("load", it[0] * 100.0 / 255) }
+            elm.pid("06", 1)?.let { data.put("stft", (it[0] - 128) * 100.0 / 128) }
+            elm.pid("0E", 1)?.let { data.put("timing", it[0] / 2.0 - 64) }
+            if (cycle % 5 == 0) {
+                elm.pid("05", 1)?.let { data.put("coolant", it[0] - 40) }
+                elm.pid("07", 1)?.let { data.put("ltft", (it[0] - 128) * 100.0 / 128) }
+                elm.pid("0F", 1)?.let { data.put("iat", it[0] - 40) }
+                elm.pid("01", 4)?.let { data.put("mil", it[0] >= 128) }
+                elm.voltage()?.let { data.put("volt", it) }
+            }
+            cycle++
+
+            silent = if (data.length() == 0) silent + 1 else 0
+            if (silent >= 3) throw IOException("Auto antwoordt niet meer")
+            if (data.length() > 0) js("onData", data.toString())
+
+            when (requests.poll()) {
+                "read" -> readDtcs(elm)
+                "clear" -> {
+                    if (speed > 0 || rpm > 0) {
+                        js("onClear", JSONObject.quote("Zet de motor uit en laat het contact aan."))
+                    } else {
+                        val ok = elm.clearDtcs()
+                        js("onClear", JSONObject.quote(if (ok) "Foutcodes gewist." else "Wissen is niet gelukt."))
+                        if (ok) readDtcs(elm)
+                    }
+                }
+            }
+            Thread.sleep(100)
+        }
+    }
+
+    private fun readDtcs(elm: Elm) {
+        val stored = elm.dtcs("03")
+        val pending = elm.dtcs("07")
+        val result = JSONObject()
+        result.put("stored", if (stored == null) JSONObject.NULL else JSONArray(stored))
+        result.put("pending", if (pending == null) JSONObject.NULL else JSONArray(pending))
+        js("onDtc", result.toString())
+    }
+
+    private fun status(text: String, state: String) {
+        lastStatus = text
+        lastState = state
+        js("onStatus", "${JSONObject.quote(text)}, ${JSONObject.quote(state)}")
+    }
+
+    private fun js(fn: String, args: String) {
+        runOnUiThread {
+            if (alive) webView.evaluateJavascript("window.$fn && window.$fn($args);", null)
+        }
+    }
+
+    private fun closeSocket() {
+        try { socket?.close() } catch (e: IOException) { /* al dicht */ }
         socket = null
     }
 
     override fun onDestroy() {
-        running = false
-        closeSocketQuietly()
-        ioExecutor.shutdownNow()
+        alive = false
+        worker?.interrupt()
+        closeSocket()
+        webView.destroy()
         super.onDestroy()
     }
 }
