@@ -20,8 +20,9 @@ header{display:flex;align-items:center;gap:8px;background:#131a22;border:1px sol
 button{background:#1c2733;color:#e8eef5;border:1px solid #34465a;border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer}
 button.on{background:#1d4ed8;border-color:#3b82f6}
 button.danger{background:#7f1d1d;border-color:#ef4444}
-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) minmax(0,1fr);gap:8px;overflow:hidden}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) minmax(0,1fr);gap:8px;overflow:auto}
 .panel{min-width:0;overflow:hidden;background:#131a22;border:1px solid #243242;border-radius:10px;padding:9px;display:flex;flex-direction:column;min-height:0;gap:7px}
+.panel.center{overflow:visible}
 .panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#93a4b8;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .trip-stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
 .box{min-width:0;background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
@@ -57,9 +58,9 @@ svg.gauge{width:100%;height:56px;display:block}
 .awd-bar{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0}
 .awd-bar .pill{padding:3px 7px;border-radius:7px;font-size:11px;font-weight:700;background:#0d131a;border:1px solid #334155;color:#cbd5e1}
 .awd-bar .pill.active{background:#0c4a6e;border-color:#38bdf8;color:#e0f2fe}
-.car-stage{flex:1;min-height:220px;background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:6px 8px;display:grid;grid-template-columns:minmax(130px,165px) minmax(0,1fr);gap:8px;align-items:start;overflow:visible}
-svg.car{width:100%;max-width:165px;height:auto;aspect-ratio:180 / 280;display:block;flex-shrink:0}
-.car-side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;min-width:0;align-content:start}
+.car-stage{flex:1 1 auto;min-height:280px;flex-shrink:0;background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:10px 12px 14px;display:grid;grid-template-columns:minmax(160px,200px) minmax(0,1fr);gap:10px;align-items:center;overflow:visible}
+svg.car{width:100%;max-width:200px;height:auto;min-height:260px;aspect-ratio:180 / 280;display:block;flex-shrink:0;overflow:visible}
+.car-side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;min-width:0;align-content:center}
 .kv{min-width:0;background:#131a22;border:1px solid #233040;border-radius:7px;padding:6px 8px}
 .kv small{display:block;color:#93a4b8;font-size:11px}
 .kv strong{font-size:13px;word-break:break-word}
@@ -128,7 +129,7 @@ footer{display:flex;align-items:center;gap:8px;background:#131a22;border:1px sol
     <div class="trip-list" id="tripLog">Nog geen ritten opgeslagen.</div>
   </section>
 
-  <section class="panel">
+  <section class="panel center">
     <h2>
       <span>Fiat Sedici 2008 (M16A)</span>
       <span class="awd-bar">
@@ -186,7 +187,7 @@ footer{display:flex;align-items:center;gap:8px;background:#131a22;border:1px sol
     </div>
 
     <div class="car-stage">
-      <svg class="car" viewBox="-20 -24 264 302" preserveAspectRatio="xMidYMid meet" aria-label="Witte Fiat Sedici bovenaanzicht">
+      <svg class="car" viewBox="-30 -40 284 330" preserveAspectRatio="xMidYMid meet" aria-label="Witte Fiat Sedici bovenaanzicht">
         <polygon id="beamConeL" points="74,26 24,-20 98,-20" fill="rgba(253,224,71,0)"/>
         <polygon id="beamConeR" points="150,26 126,-20 200,-20" fill="rgba(253,224,71,0)"/>
         <rect id="carBody" x="58" y="24" width="108" height="226" rx="32" fill="#eef2f7" stroke="#334155" stroke-width="3.5"/>
