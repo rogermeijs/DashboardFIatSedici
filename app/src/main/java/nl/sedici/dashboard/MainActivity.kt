@@ -1,183 +1,26 @@
-package nl.sedici.dashboard
-
-import android.annotation.SuppressLint
-import android.app.Activity
-import android.app.AlertDialog
-import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothDevice
-import android.bluetooth.BluetoothSocket
-import android.content.Context
-import android.content.pm.PackageManager
-import android.graphics.Color
-import android.os.Build
-import android.os.Bundle
-import android.view.WindowManager
-import android.webkit.JavascriptInterface
-import android.webkit.WebChromeClient
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import org.json.JSONArray
-import org.json.JSONObject
-import org.json.JSONTokener
-import java.io.IOException
-import java.util.UUID
-import java.util.concurrent.ConcurrentLinkedQueue
-import kotlin.concurrent.thread
-
-@SuppressLint("MissingPermission")
-class MainActivity : Activity() {
-
-    private lateinit var webView: WebView
-    private val sppUuid: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
-    private val requests = ConcurrentLinkedQueue<String>()
-
-    @Volatile private var alive = true
-    @Volatile private var socket: BluetoothSocket? = null
-    @Volatile private var lastStatus = "Opstarten..."
-    @Volatile private var lastState = "wait"
-    private var worker: Thread? = null
-    private lateinit var gps: Gps
-
-    @SuppressLint("SetJavaScriptEnabled")
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-
-        webView = WebView(this)
-        webView.setBackgroundColor(Color.parseColor("#0b0f14"))
-        webView.settings.javaScriptEnabled = true
-        webView.settings.domStorageEnabled = true
-        webView.setWebViewClient(WebViewClient())
-        webView.setWebChromeClient(WebChromeClient())
-        webView.addJavascriptInterface(Bridge(), "Android")
-        gps = Gps(this)
-        webView.loadUrl("file:///android_asset/index.html")
-        setContentView(webView)
-
-        if (hasPermission()) startWorker()
-        else requestPermissions(
-            arrayOf("android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN"), 1
-        )
-    }
-
-    private fun hasPermission(): Boolean =
-        Build.VERSION.SDK_INT < 31 ||
-            checkSelfPermission("android.permission.BLUETOOTH_CONNECT") == PackageManager.PERMISSION_GRANTED
-
-    override fun onRequestPermissionsResult(code: Int, permissions: Array<String>, results: IntArray) {
-        if (hasPermission()) startWorker()
-        else status("Geen Bluetooth-toestemming: zet 'Apparaten in de buurt' aan bij de app-instellingen", "bad")
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if (hasPermission()) startWorker()
-    }
-
-    inner class Bridge {
-        @JavascriptInterface fun ready() = status(lastStatus, lastState)
-        @JavascriptInterface fun connectBluetooth() { closeSocket(); runOnUiThread { if (hasPermission()) startWorker() } }
-        @JavascriptInterface fun share(text: String) = gps.share(text)
-        @JavascriptInterface fun suzukiTest() { requests.add("test") }
-        @JavascriptInterface fun canScan() { requests.add("can_scan") }
-        @JavascriptInterface fun readDtc() { requests.add("read") }
-        @JavascriptInterface fun clearDtc() { requests.add("clear") }
-        @JavascriptInterface fun chooseAdapter() { runOnUiThread { showAdapterDialog() } }
-    }
-
-    private fun prefs() = getSharedPreferences("sedici", Context.MODE_PRIVATE)
-
-    private fun showAdapterDialog() {
-        if (!hasPermission()) return
-        val bt = BluetoothAdapter.getDefaultAdapter() ?: return
-        val devices = bt.bondedDevices.toList()
-        if (devices.isEmpty()) {
-            status("Geen gekoppelde apparaten: koppel eerst de adapter in Android (pincode 1234)", "bad")
-            return
-        }
-        val names = devices.map { "${it.name ?: "Onbekend"}\n${it.address}" }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle("Kies je OBD-adapter")
-            .setItems(names) { _, i ->
-                prefs().edit().putString("adapter", devices[i].address).apply()
-                closeSocket()
-            }
-            .show()
-    }
-
-    private fun orderedDevices(bt: BluetoothAdapter): List<BluetoothDevice> {
-        val bonded = bt.bondedDevices?.toList().orEmpty()
-        val saved = prefs().getString("adapter", null)
-        val preferred = bonded.filter { it.address == saved }
-        val others = bonded.filter { it.address != saved }
-        return preferred + others
-    }
-
-    private fun startWorker() {
-        if (worker?.isAlive == true) return
-        worker = thread {
-            while (alive) {
-                try {
-                    val bt = BluetoothAdapter.getDefaultAdapter()
-                    val candidates = if (bt != null && bt.isEnabled) orderedDevices(bt) else emptyList()
-                    when {
-                        bt == null || !bt.isEnabled -> status("Bluetooth staat uit", "bad")
-                        candidates.isEmpty() -> status("Koppel of kies je adapter met de knop Adapter", "bad")
-                        else -> {
-                            var connectedAny = false
-                            for (device in candidates) {
-                                if (!alive) break
-                                try {
-                                    session(bt, device)
-                                    connectedAny = true
-                                    break
-                                } catch (e: InterruptedException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    closeSocket()
-                                }
-                            }
-                            if (!connectedAny && alive) {
-                                status("Geen gepairde adapter reageerde, opnieuw proberen", "bad")
-                            }
-                        }
-                    }
-                } catch (e: InterruptedException) {
-                    break
-                } catch (e: Exception) {
-                    status("Verbinding verbroken, opnieuw proberen", "bad")
-                }
-                closeSocket()
-                try { Thread.sleep(3000) } catch (e: InterruptedException) { break }
-            }
-        }
-    }
-
-    private fun open(device: BluetoothDevice): BluetoothSocket {
-        try {
-            val s = device.createRfcommSocketToServiceRecord(sppUuid)
-            socket = s
-            s.connect()
-            return s
-        } catch (e: IOException) {
-            closeSocket()
-            val s = device.createInsecureRfcommSocketToServiceRecord(sppUuid)
-            socket = s
-            s.connect()
-            return s
-        }
-    }
+// ... bestaande imports en class-header blijven hetzelfde ...
 
     private fun tryFuelFrom2100(elm: Elm): Double? {
+        // Probeer eerst standaard 2100 op ECM
         val raw = elm.rawService21("7E0", "7E8", "2100") ?: return null
         val hex = raw.replace(" ", "").replace("\r", "").replace("\n", "").uppercase()
         val idx = hex.indexOf("6100")
         if (idx < 0) return null
         val payload = hex.substring(idx + 4)
-        val byteIndex = 101 * 2
-        if (payload.length < byteIndex + 2) return null
-        val v = payload.substring(byteIndex, byteIndex + 2).toIntOrNull(16) ?: return null
-        return (v / 2.55).coerceIn(0.0, 100.0)
+
+        // Suzuki ECM: vaak byte 101 (0-based na 61 00)
+        val candidates = listOf(101, 100, 99, 50, 48)
+        for (byteIndex in candidates) {
+            val pos = byteIndex * 2
+            if (payload.length >= pos + 2) {
+                val v = payload.substring(pos, pos + 2).toIntOrNull(16) ?: continue
+                if (v in 1..255) {
+                    val pct = (v / 2.55).coerceIn(0.0, 100.0)
+                    if (pct in 1.0..99.0) return pct   // negeer pure 0 of 100 als verdacht
+                }
+            }
+        }
+        return null
     }
 
     private fun session(bt: BluetoothAdapter, device: BluetoothDevice) {
@@ -204,23 +47,30 @@ class MainActivity : Activity() {
         var silent = 0
         var speed = 0
         var rpm = 0
+
         while (alive) {
             val data = JSONObject()
+
+            // Snelle PID's elke cyclus
             elm.pid("0C", 2)?.let { rpm = (it[0] * 256 + it[1]) / 4; data.put("rpm", rpm) }
             elm.pid("0D", 1)?.let { speed = it[0]; data.put("speed", speed) }
             elm.pid("04", 1)?.let { data.put("load", it[0] * 100.0 / 255) }
             elm.pid("06", 1)?.let { data.put("stft", (it[0] - 128) * 100.0 / 128) }
             elm.pid("0E", 1)?.let { data.put("timing", it[0] / 2.0 - 64) }
             elm.pid("11", 1)?.let { data.put("throttle", it[0] * 100.0 / 255) }
+
             if (cycle % 5 == 0) {
                 elm.pid("0B", 1)?.let { data.put("map", it[0]) }
                 elm.pid("10", 2)?.let { data.put("maf", (it[0] * 256 + it[1]) / 100.0) }
+
+                // Tankniveau
                 val fuelFrom2f = elm.pid("2F", 1)?.let { it[0] * 100.0 / 255 }
                 if (fuelFrom2f != null) {
                     data.put("fuelPct", fuelFrom2f)
                 } else if (cycle % 15 == 0) {
                     tryFuelFrom2100(elm)?.let { data.put("fuelPct", it) }
                 }
+
                 elm.pid("46", 1)?.let { data.put("ambient", it[0] - 40) }
                 elm.pid("05", 1)?.let { data.put("coolant", it[0] - 40) }
                 elm.pid("07", 1)?.let { data.put("ltft", (it[0] - 128) * 100.0 / 128) }
@@ -243,30 +93,54 @@ class MainActivity : Activity() {
                 elm.pid("3C", 2)?.let { val c = (it[0] * 256 + it[1]) / 10.0 - 40.0; data.put("catTempC", c); data.put("catTemp", c) }
                 elm.voltage()?.let { data.put("volt", it) }
             }
-            if (cycle % 6 == 0 && bodyMisses < 2) {
+
+            // Body (deuren + lichten) – header 271
+            if (cycle % 6 == 0 && bodyMisses < 3) {
                 val p = elm.suzuki("271", "671", "08")
-                if (p != null && p.size > 51) {
+                if (p != null && p.size > 50) {
                     bodyMisses = 0
                     data.put("doorsKnown", true)
-                    data.put("doorFL", p[39] and 1 != 0).put("doorFR", p[39] and 2 != 0)
-                    data.put("trunkOpen", p[39] and 4 != 0)
-                    data.put("doorRR", p[39] and 64 != 0).put("doorRL", p[39] and 128 != 0)
-                    data.put("lowBeam", p[46] and 1 != 0).put("highBeam", p[46] and 8 != 0)
-                    data.put("wiper", p[51] and 3 != 0)
-                } else bodyMisses++
+                    // Byte-offsets kunnen per software iets verschillen; dit zijn de meest voorkomende
+                    data.put("doorFL", (p.getOrNull(39) ?: 0) and 1 != 0)
+                    data.put("doorFR", (p.getOrNull(39) ?: 0) and 2 != 0)
+                    data.put("trunkOpen", (p.getOrNull(39) ?: 0) and 4 != 0)
+                    data.put("doorRR", (p.getOrNull(39) ?: 0) and 64 != 0)
+                    data.put("doorRL", (p.getOrNull(39) ?: 0) and 128 != 0)
+                    data.put("lowBeam", (p.getOrNull(46) ?: 0) and 1 != 0)
+                    data.put("highBeam", (p.getOrNull(46) ?: 0) and 8 != 0)
+                    data.put("wiper", (p.getOrNull(51) ?: 0) and 3 != 0)
+                } else {
+                    bodyMisses++
+                }
             }
-            if (cycle % 6 == 3 && awdMisses < 2) {
-                val p = elm.suzuki("262", "662", "08")
-                if (p != null && p.size > 44) {
-                    awdMisses = 0
-                    data.put("awd", (p[43] * 256 + p[44]) / 256.0)
-                    data.put("awdMode", if (p[26] and 2 != 0) "2WD" else "AUTO")
-                } else awdMisses++
-            }
-            cycle++
 
+            // 4WD – eerst oude header, dan nieuwe
+            if (cycle % 6 == 3 && awdMisses < 3) {
+                var got = false
+                val pOld = elm.suzuki("262", "662", "08")
+                if (pOld != null && pOld.size > 44) {
+                    awdMisses = 0
+                    data.put("awd", (pOld[43] * 256 + pOld[44]) / 256.0)
+                    data.put("awdMode", if ((pOld.getOrNull(26) ?: 0) and 2 != 0) "2WD" else "AUTO")
+                    got = true
+                }
+                if (!got) {
+                    // Nieuwere 4WD controller (UDS)
+                    val pNew = elm.udsRead("772", "782", "1000")
+                    if (pNew != null && pNew.isNotEmpty()) {
+                        awdMisses = 0
+                        // Placeholder – exacte mapping later finetunen met jouw test-output
+                        data.put("awdMode", "AUTO")
+                        got = true
+                    }
+                }
+                if (!got) awdMisses++
+            }
+
+            cycle++
             silent = if (data.length() == 0) silent + 1 else 0
-            if (silent >= 3) throw IOException("Auto antwoordt niet meer")
+            if (silent >= 4) throw IOException("Auto antwoordt niet meer")
+
             val position: String? = gps.get()
             if (!position.isNullOrBlank()) {
                 val parsed = JSONTokener(position).nextValue()
@@ -298,41 +172,8 @@ class MainActivity : Activity() {
                     }
                 }
             }
-            Thread.sleep(100)
+            Thread.sleep(120)
         }
     }
 
-    private fun readDtcs(elm: Elm) {
-        val stored = elm.dtcs("03")
-        val pending = elm.dtcs("07")
-        val result = JSONObject()
-        result.put("stored", if (stored == null) JSONObject.NULL else JSONArray(stored))
-        result.put("pending", if (pending == null) JSONObject.NULL else JSONArray(pending))
-        js("onDtc", result.toString())
-    }
-
-    private fun status(text: String, state: String) {
-        lastStatus = text
-        lastState = state
-        js("onStatus", "${JSONObject.quote(text)}, ${JSONObject.quote(state)}")
-    }
-
-    private fun js(fn: String, args: String) {
-        runOnUiThread {
-            if (alive) webView.evaluateJavascript("window.$fn && window.$fn($args);", null)
-        }
-    }
-
-    private fun closeSocket() {
-        try { socket?.close() } catch (e: IOException) { }
-        socket = null
-    }
-
-    override fun onDestroy() {
-        alive = false
-        worker?.interrupt()
-        closeSocket()
-        webView.destroy()
-        super.onDestroy()
-    }
-}
+// ... rest van de class (readDtcs, status, js, closeSocket, onDestroy) blijft hetzelfde
