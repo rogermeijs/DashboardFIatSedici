@@ -18,6 +18,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -256,10 +257,14 @@ class MainActivity : Activity() {
 
             silent = if (data.length() == 0) silent + 1 else 0
             if (silent >= 3) throw IOException("Auto antwoordt niet meer")
-            val position = gps.get()
-            if (position.isNotEmpty()) {
-                val p = JSONObject(position)
-                data.put("lat", p.getDouble("lat")).put("lon", p.getDouble("lon")).put("address", p.getString("adres"))
+            val position: String? = gps.get()
+            if (!position.isNullOrBlank()) {
+                val parsed = JSONTokener(position).nextValue()
+                if (parsed is JSONObject) {
+                    data.put("lat", parsed.optDouble("lat"))
+                        .put("lon", parsed.optDouble("lon"))
+                        .put("address", parsed.optString("adres", ""))
+                }
             }
             if (data.length() > 0) js("onData", data.toString())
 
