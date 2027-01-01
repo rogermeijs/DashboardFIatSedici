@@ -269,69 +269,45 @@ class MainActivity : Activity() {
             // Altijd de laatst bekende tankwaarde meesturen (UI knippert niet meer)
             lastFuelPct?.let { data.put("fuelPct", it) }
 
-            // Body (deuren + lichten): eerst CAN 271, anders K-Line 5A (zoals SZ Viewer)
-            if (cycle % 8 == 0 && bodyMisses < 4) {
-                var p = elm.suzuki("271", "671", "08")
-                if (p == null || p.size <= 40) {
-                    p = elm.klineRead("5A", "08")   // BCM op K-lijn
-                }
-                if (p != null && p.size > 20) {
-                    bodyMisses = 0
-                    data.put("doorsKnown", true)
-                    // Probeer meerdere mogelijke byte-offsets
-                    val b39 = p.getOrNull(39) ?: p.getOrNull(20) ?: 0
-                    val b46 = p.getOrNull(46) ?: p.getOrNull(25) ?: 0
-                    val b51 = p.getOrNull(51) ?: p.getOrNull(30) ?: 0
-                    data.put("doorFL", b39 and 1 != 0)
-                    data.put("doorFR", b39 and 2 != 0)
-                    data.put("trunkOpen", b39 and 4 != 0)
-                    data.put("doorRR", b39 and 64 != 0)
-                    data.put("doorRL", b39 and 128 != 0)
-                    data.put("lowBeam", b46 and 1 != 0)
-                    data.put("highBeam", b46 and 8 != 0)
-                    data.put("wiper", b51 and 3 != 0)
-                } else {
-                    bodyMisses++
-                }
-            }
-
-            // 4WD: eerst CAN, anders K-Line adres 21 (EMCD – zo doet SZ Viewer het)
-            if (cycle % 8 == 4 && awdMisses < 4) {
-                var got = false
-                val pOld = elm.suzuki("262", "662", "08")
-                if (pOld != null && pOld.size > 44) {
-                    awdMisses = 0
-                    data.put("awd", (pOld[43] * 256 + pOld[44]) / 256.0)
-                    data.put("awdMode", if ((pOld.getOrNull(26) ?: 0) and 2 != 0) "2WD" else "AUTO")
-                    got = true
-                }
-                if (!got) {
-                    val pNew = elm.udsRead("772", "782", "1000")
-                    if (pNew != null && pNew.isNotEmpty()) {
+            // 4WD + body via passieve CAN (3B0 / 3D0) – K-Line werkt niet op deze Sedici
+            if (cycle % 10 == 5) {
+                try {
+                    val frames = elm.sampleCanIds(listOf("3B0", "3D0", "3D1"), 700)
+                    val b0 = frames["3B0"]
+                    if (b0 != null) {
                         awdMisses = 0
-                        data.put("awdMode", "AUTO")
-                        got = true
-                    }
-                }
-                if (!got) {
-                    // K-Line 4WD / EMCD
-                    val pK = elm.klineRead("21", "08") ?: elm.klineRead("21", "00")
-                    if (pK != null && pK.isNotEmpty()) {
-                        awdMisses = 0
-                        // Ruwe mapping – finetunen met jouw test-output
-                        val modeByte = pK.getOrNull(0) ?: 0
-                        data.put("awdMode", when {
-                            modeByte and 2 != 0 -> "LOCK"
-                            modeByte and 1 != 0 -> "AUTO"
-                            else -> "2WD"
-                        })
-                        if (pK.size > 2) {
-                            data.put("awd", (pK.getOrNull(1) ?: 0).toDouble().coerceIn(0.0, 100.0))
+                        val bytes = b0.split(" ").mapNotNull { it.toIntOrNull(16) }
+                        val mode = bytes.getOrNull(0) ?: -1
+                        when {
+                            mode == 0x20 -> data.put("awdMode", "2WD")
+                            mode == 0x11 -> data.put("awdMode", "LOCK")
+                            mode == 0x04 -> data.put("awdMode", "AUTO")
+                            (mode and 0x10) != 0 -> data.put("awdMode", "LOCK")
+                            (mode and 0x20) != 0 -> data.put("awdMode", "2WD")
+                            else -> data.put("awdMode", "AUTO")
                         }
-                        got = true
                     }
+                    val d0 = frames["3D0"]
+                    if (d0 != null) {
+                        bodyMisses = 0
+                        val bytes = d0.split(" ").mapNotNull { it.toIntOrNull(16) }
+                        val b = bytes.getOrNull(0) ?: 0
+                        // 0x28 ≈ rust/alles uit; 0x08 ≈ activiteit (licht/deur)
+                        val active = (b and 0x20) == 0
+                        data.put("doorsKnown", true)
+                        // Voorlopige mapping – finetunen met meer scans
+                        data.put("lowBeam", active)
+                        // Deur: nog geen unieke bit; 3D1 kan helpen
+                        val d1 = frames["3D1"]
+                        if (d1 != null) {
+                            val db = d1.split(" ").mapNotNull { it.toIntOrNull(16) }
+                            // richtingaanwijzer had 01 01 als eerste bytes in scan
+                            if (db.getOrNull(0) == 0x01) data.put("turnLeft", true)
+                        }
+                    }
+                } catch (_: Exception) {
+                    // sample mag falen zonder de sessie te killen
                 }
-                if (!got) awdMisses++
             }
 
             cycle++
