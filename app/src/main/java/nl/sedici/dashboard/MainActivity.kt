@@ -49,7 +49,6 @@ class MainActivity : Activity() {
         webView.settings.domStorageEnabled = true
         webView.setWebViewClient(WebViewClient())
         webView.setWebChromeClient(WebChromeClient())
-        // Alleen onze eigen pagina uit de app wordt geladen.
         webView.addJavascriptInterface(Bridge(), "Android")
         gps = Gps(this)
         webView.loadUrl("file:///android_asset/index.html")
@@ -80,6 +79,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun connectBluetooth() { closeSocket(); runOnUiThread { if (hasPermission()) startWorker() } }
         @JavascriptInterface fun share(text: String) = gps.share(text)
         @JavascriptInterface fun suzukiTest() { requests.add("test") }
+        @JavascriptInterface fun canScan() { requests.add("can_scan") }
         @JavascriptInterface fun readDtc() { requests.add("read") }
         @JavascriptInterface fun clearDtc() { requests.add("clear") }
         @JavascriptInterface fun chooseAdapter() { runOnUiThread { showAdapterDialog() } }
@@ -100,7 +100,7 @@ class MainActivity : Activity() {
             .setTitle("Kies je OBD-adapter")
             .setItems(names) { _, i ->
                 prefs().edit().putString("adapter", devices[i].address).apply()
-                closeSocket()          // de lus verbindt daarna met de nieuwe keuze
+                closeSocket()
             }
             .show()
     }
@@ -170,7 +170,7 @@ class MainActivity : Activity() {
 
     private fun session(bt: BluetoothAdapter, device: BluetoothDevice) {
         status("Verbinden met ${device.name}...", "wait")
-        try { bt.cancelDiscovery() } catch (e: SecurityException) { /* niet nodig om door te gaan */ }
+        try { bt.cancelDiscovery() } catch (e: SecurityException) { }
         val s = open(device)
         val elm = Elm(s.inputStream, s.outputStream)
         elm.init()
@@ -217,7 +217,7 @@ class MainActivity : Activity() {
                         4 -> "Open (gas los / vollast)"
                         8 -> "Open (storing)"
                         16 -> "Closed (storing)"
-                        else -> "--"
+                        else -> ""
                     })
                 }
                 elm.pid("14", 2)?.let { val v = it[0] / 200.0; data.put("o2b1s1", v); data.put("o2s1", v) }
@@ -226,14 +226,7 @@ class MainActivity : Activity() {
                 elm.pid("3C", 2)?.let { val c = (it[0] * 256 + it[1]) / 10.0 - 40.0; data.put("catTempC", c); data.put("catTemp", c) }
                 elm.voltage()?.let { data.put("volt", it) }
             }
-            // Motorcomputer, blok 25 (op een SX4 geverifieerd door OBDb)
-            elm.suzuki("7E0", "7E8", "25")?.takeIf { it.size > 8 }?.let { p ->
-                data.put("brake", p[0] and 0x04 != 0)
-                data.put("reverse", p[3] and 0x40 != 0)
-                data.put("acOn", p[8] and 0x80 != 0)
-            }
-            // Carrosserie en 4WD: indeling uit Suzuki PassThru Pro, nog niet op deze auto bevestigd
-            if (cycle % 3 == 0 && bodyMisses < 3) {
+            if (cycle % 6 == 0 && bodyMisses < 2) {
                 val p = elm.suzuki("271", "671", "08")
                 if (p != null && p.size > 51) {
                     bodyMisses = 0
@@ -245,7 +238,7 @@ class MainActivity : Activity() {
                     data.put("wiper", p[51] and 3 != 0)
                 } else bodyMisses++
             }
-            if (cycle % 3 == 1 && awdMisses < 3) {
+            if (cycle % 6 == 3 && awdMisses < 2) {
                 val p = elm.suzuki("262", "662", "08")
                 if (p != null && p.size > 44) {
                     awdMisses = 0
@@ -272,6 +265,12 @@ class MainActivity : Activity() {
                 "read" -> readDtcs(elm)
                 "test" -> js("onSuzukiTest", JSONObject.quote(
                     if (speed > 0) "Zet de auto eerst stil." else elm.suzukiTest()))
+                "can_scan" -> {
+                    status("Passieve CAN-scan bezig (3.5s)...", "wait")
+                    val report = if (speed > 0) "Zet de auto eerst stil." else elm.passiveCanScan()
+                    status("Verbonden met de auto (${device.name ?: device.address})", "ok")
+                    js("onSuzukiTest", JSONObject.quote(report))
+                }
                 "clear" -> {
                     if (speed > 0 || rpm > 0) {
                         js("onClear", JSONObject.quote("Zet de motor uit en laat het contact aan."))
@@ -308,7 +307,7 @@ class MainActivity : Activity() {
     }
 
     private fun closeSocket() {
-        try { socket?.close() } catch (e: IOException) { /* al dicht */ }
+        try { socket?.close() } catch (e: IOException) { }
         socket = null
     }
 
