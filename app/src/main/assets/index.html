@@ -20,7 +20,7 @@ header{display:flex;align-items:center;gap:8px;background:#131a22;border:1px sol
 button{background:#1c2733;color:#e8eef5;border:1px solid #34465a;border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer}
 button.on{background:#1d4ed8;border-color:#3b82f6}
 button.danger{background:#7f1d1d;border-color:#ef4444}
-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(0,1fr);gap:8px;overflow:hidden}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.75fr) minmax(0,1fr);gap:8px;overflow:hidden}
 .panel{min-width:0;overflow:hidden;background:#131a22;border:1px solid #243242;border-radius:10px;padding:9px;display:flex;flex-direction:column;min-height:0;gap:7px}
 .panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#93a4b8;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .trip-stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
@@ -37,14 +37,14 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax
 .trip-item:last-child{border-bottom:none}
 .top-mid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1.1fr);gap:6px;align-items:center}
 .speed-box{background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:6px;text-align:center}
-.speed-box b{font-size:62px;line-height:1;display:block}
+.speed-box b{font-size:58px;line-height:1;display:block}
 .speed-box span{font-size:12px;color:#93a4b8}
-svg.gauge{width:100%;height:60px;display:block}
+svg.gauge{width:100%;height:56px;display:block}
 .pedal-wrap{background:#0d131a;border:1px solid #1e2a38;border-radius:6px;padding:4px 7px;margin-top:2px}
 .pedal-bar{height:7px;background:#1e293b;border-radius:999px;overflow:hidden;margin-top:3px}
 .pedal-fill{height:100%;width:0%;background:#38bdf8;transition:width .15s}
 .fuel-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.fuel-strip .kv strong{font-size:19px}
+.fuel-strip .kv strong{font-size:18px}
 .power-bar{background:#0d131a;border:1px solid #233040;border-radius:8px;padding:6px 9px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
 .power-bar.ok{border-color:#2ecc71;background:#0b2319}
 .power-bar.warn{border-color:#f59e0b;background:#2b1c08}
@@ -57,8 +57,8 @@ svg.gauge{width:100%;height:60px;display:block}
 .awd-bar{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0}
 .awd-bar .pill{padding:3px 7px;border-radius:7px;font-size:11px;font-weight:700;background:#0d131a;border:1px solid #334155;color:#cbd5e1}
 .awd-bar .pill.active{background:#0c4a6e;border-color:#38bdf8;color:#e0f2fe}
-.car-stage{flex:1;min-height:0;background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:8px;display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);gap:8px;align-items:center;overflow:hidden}
-svg.car{width:100%;max-width:100%;height:auto;max-height:242px;display:block}
+.car-stage{flex:1;min-height:170px;background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:8px;display:grid;grid-template-columns:minmax(150px,1.35fr) minmax(0,1fr);gap:8px;align-items:center;overflow:hidden}
+svg.car{width:100%;height:100%;max-height:240px;display:block}
 .car-side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;min-width:0}
 .kv{min-width:0;background:#131a22;border:1px solid #233040;border-radius:7px;padding:6px 8px}
 .kv small{display:block;color:#93a4b8;font-size:11px}
@@ -79,14 +79,18 @@ svg.car{width:100%;max-width:100%;height:auto;max-height:242px;display:block}
 .stft-scale{position:relative;height:12px;background:linear-gradient(90deg,#ef4444 0%,#f59e0b 25%,#2ecc71 45%,#2ecc71 55%,#f59e0b 75%,#ef4444 100%);border-radius:999px;margin-top:4px}
 .stft-center{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:#fff;transform:translateX(-50%)}
 .stft-needle{position:absolute;top:-4px;width:10px;height:20px;border-radius:4px;background:#fff;border:2px solid #0b0f14;transform:translateX(-50%);left:50%;transition:left .2s}
-.dtc-panel{background:#131a22;border:1px solid #243242;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;height:112px;flex-shrink:0}
-.dtc-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.dtc-panel{background:#131a22;border:1px solid #243242;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;height:106px;flex-shrink:0}
+.dtc-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
 .dtc-head h2{flex:1;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#93a4b8}
 #list{flex:1;overflow-y:auto;display:flex;gap:6px;flex-wrap:wrap;align-content:flex-start}
 .code{border-left:4px solid #f39c12;background:#1c2733;border-radius:6px;padding:6px 9px;min-width:240px}
 .code small{display:block;color:#93a4b8;font-size:11px;margin-top:2px}
 footer{display:flex;align-items:center;gap:8px;background:#131a22;border:1px solid #243242;border-radius:8px;padding:6px 10px;color:#93a4b8;font-size:12px;flex-shrink:0}
 #trip{flex:1;color:#e8eef5}
+#testModal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
+#testModal.open{display:flex}
+.modal-box{background:#131a22;border:1px solid #34465a;border-radius:12px;padding:14px;max-width:760px;width:100%;max-height:84vh;display:flex;flex-direction:column;gap:10px}
+.modal-box pre{flex:1;overflow:auto;background:#0b0f14;border:1px solid #233040;border-radius:8px;padding:10px;font-size:12px;color:#e8eef5;white-space:pre-wrap}
 @keyframes wiperSwing{0%,100%{transform:rotate(0deg)}50%{transform:rotate(32deg)}}
 .wiper-active{transform-origin:112px 98px;animation:wiperSwing 1.1s ease-in-out infinite}
 @keyframes blinkPulse{0%,49%{opacity:1}50%,100%{opacity:.2}}
@@ -130,7 +134,7 @@ footer{display:flex;align-items:center;gap:8px;background:#131a22;border:1px sol
         <span class="pill" id="btn2wd">2WD</span>
         <span class="pill" id="btnAuto">AUTO</span>
         <span class="pill" id="btnLock">LOCK</span>
-        <span id="awdMode">2WD</span>
+        <span id="awdMode"></span>
       </span>
     </h2>
     <div class="top-mid">
@@ -174,15 +178,15 @@ footer{display:flex;align-items:center;gap:8px;background:#131a22;border:1px sol
     </div>
 
     <div class="power-bar" id="powerBar">
-      <div><span id="powerIcon">⚡</span> <b>Stroomverbruik:</b> <span id="powerVal">-- W (-- A)</span></div>
+      <div><span id="powerIcon">⚡</span> <b>Stroomverbruik:</b> <span id="powerVal">-- V</span></div>
       <div class="tl"><i id="tlG" class="g"></i><i id="tlO" class="o"></i><i id="tlR" class="r"></i></div>
-      <small id="powerNote" style="color:#93a4b8">Laag / midden / hoog</small>
+      <small id="powerNote" style="color:#93a4b8">--</small>
     </div>
 
     <div class="car-stage">
-      <svg class="car" viewBox="0 0 224 274" aria-label="Witte Fiat Sedici bovenaanzicht">
-        <polygon id="beamConeL" points="74,26 30,-20 98,-20" fill="rgba(253,224,71,0)"/>
-        <polygon id="beamConeR" points="150,26 126,-20 194,-20" fill="rgba(253,224,71,0)"/>
+      <svg class="car" viewBox="-20 -24 264 302" preserveAspectRatio="xMidYMid meet" aria-label="Witte Fiat Sedici bovenaanzicht">
+        <polygon id="beamConeL" points="74,26 24,-20 98,-20" fill="rgba(253,224,71,0)"/>
+        <polygon id="beamConeR" points="150,26 126,-20 200,-20" fill="rgba(253,224,71,0)"/>
         <rect id="carBody" x="58" y="24" width="108" height="226" rx="32" fill="#eef2f7" stroke="#334155" stroke-width="3.5"/>
         <rect id="hoodPanel" x="68" y="30" width="88" height="58" rx="18" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
         <rect id="trunkPanel" x="68" y="206" width="88" height="38" rx="14" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
@@ -222,8 +226,8 @@ footer{display:flex;align-items:center;gap:8px;background:#131a22;border:1px sol
         <div class="box" id="voltBox"><b id="volt">--</b><span id="voltSub">Accu V</span></div>
         <div class="box" id="cabinBox"><b id="cabinTemp">--°C</b><span id="cabinZone">Binnen</span></div>
         <div class="kv"><small>Buiten</small><strong id="ambientTemp">--°C</strong></div>
-        <div class="kv"><small>4WD achter</small><strong id="awdPct">0%</strong></div>
-        <div class="kv"><small>Wissers / kappen</small><strong id="bodyState">--</strong></div>
+        <div class="kv"><small>4WD achter</small><strong id="awdPct">--</strong></div>
+        <div class="kv"><small>Carrosserie</small><strong id="bodyState">--</strong></div>
       </div>
     </div>
   </section>
@@ -273,6 +277,7 @@ footer{display:flex;align-items:center;gap:8px;background:#131a22;border:1px sol
 <section class="dtc-panel">
   <div class="dtc-head">
     <h2>Foutcodes (automatisch) <span id="mil"></span></h2>
+    <button id="canScanBtn">CAN-scan</button>
     <button id="clear" class="danger">Wissen</button>
   </div>
   <div id="list">Automatische DTC-uitlezing actief bij verbinding.</div>
@@ -282,6 +287,19 @@ footer{display:flex;align-items:center;gap:8px;background:#131a22;border:1px sol
   <div id="trip">Geen rit actief</div>
   <span>Tank: 50 L</span>
 </footer>
+
+<div id="testModal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b>Diagnose-uitvoer</b>
+      <div style="display:flex;gap:6px">
+        <button id="copyTest">Kopieer</button>
+        <button id="closeTest">Sluit</button>
+      </div>
+    </div>
+    <pre id="testText"></pre>
+  </div>
+</div>
 
 <script src="dtc.js"></script>
 <script>
@@ -330,12 +348,6 @@ function classifyDriveStyle(rpm, throttle, load){
   if (t > 38 || r > 2900) return 'Vlot';
   if (r < 2100 && t < 28) return 'Eco';
   return 'Cruiser';
-}
-
-function dominantStyle(){
-  var best = 'Cruiser', max = -1;
-  Object.keys(styleCounts).forEach(function(k){ if (styleCounts[k] > max){ max = styleCounts[k]; best = k; } });
-  return max > 0 ? best : '--';
 }
 
 function setCoolantZone(c){
@@ -400,9 +412,12 @@ function updateBodyAndLights(){
 
   var parts = [];
   if (wiper) parts.push('Wissers');
+  if (low || high) parts.push(high ? 'Grootlicht' : 'Dimlicht');
+  if (brake) parts.push('Rem');
+  if (rev) parts.push('Achteruit');
   if (hoodOpen) parts.push('Motorkap');
   if (trunkOpen) parts.push('Achterklep');
-  return parts.length ? parts.join('+') : 'Dicht';
+  return parts.length ? parts.join(' · ') : 'Dicht';
 }
 
 function render(d){
@@ -428,7 +443,7 @@ function render(d){
     if (d.volt < 12.2) lvl = 'alarm';
     $('powerBar').className = 'power-bar ' + lvl;
     $('powerIcon').textContent = d.volt < 12.2 ? '✖' : (charging ? '⚡' : '✓');
-    $('powerVal').textContent = d.volt.toFixed(1) + ' V (geen stroom-PID)';
+    $('powerVal').textContent = d.volt.toFixed(1) + ' V';
     $('tlG').classList.toggle('on', lvl === 'ok');
     $('tlO').classList.toggle('on', lvl === 'warn');
     $('tlR').classList.toggle('on', lvl === 'alarm');
@@ -468,18 +483,22 @@ function render(d){
   }
 
   var bodyText = updateBodyAndLights();
-  $('bodyState').textContent = state.doorsKnown ? ((state.doorFL||state.doorFR||state.doorRL||state.doorRR) ? 'Deur open' : bodyText) + ' (proef)' : 'niet gemeten';
-  var doors = ['doorFL','doorFR','doorRL','doorRR'];
-  doors.forEach(function(id){ setDoor(id, !!state[id]); $(id).setAttribute('stroke-dasharray', state.doorsKnown ? 'none' : '3 7'); });
-  var awdKnown = typeof state.awd === 'number', awd = awdKnown ? Math.max(0, Math.min(100, state.awd)) : 0;
+  $('bodyState').textContent = bodyText;
+  ['doorFL','doorFR','doorRL','doorRR'].forEach(function(id){ setDoor(id, !!state[id]); });
+
+  var awdKnown = typeof state.awd === 'number';
+  var awd = awdKnown ? Math.max(0, Math.min(100, state.awd)) : 0;
   $('awdPct').textContent = awdKnown ? awd.toFixed(0) + '%' : '--';
-  $('awdMode').textContent = awdKnown ? (state.awdMode || 'AUTO') + ' (proef)' : 'niet gemeten';
+  $('awdMode').textContent = state.awdMode || '';
   $('awdL').setAttribute('fill', awd > 0 ? '#2ecc71' : '#475569');
   $('awdR').setAttribute('fill', awd > 0 ? '#2ecc71' : '#475569');
+  $('awdPctL').textContent = awdKnown && awd > 0 ? awd.toFixed(0) + '%' : '';
+  $('awdPctR').textContent = awdKnown && awd > 0 ? awd.toFixed(0) + '%' : '';
   $('btn2wd').classList.toggle('active', state.awdMode === '2WD');
   $('btnAuto').classList.toggle('active', state.awdMode === 'AUTO');
-  $('btnLock').classList.remove('active');
-  $('bcmNote').textContent = typeof state.acOn === 'boolean' ? (state.acOn ? 'AAN' : 'UIT') : 'niet gemeten';
+  $('btnLock').classList.toggle('active', state.awdMode === 'LOCK');
+
+  $('bcmNote').textContent = typeof state.acOn === 'boolean' ? (state.acOn ? 'AAN' : 'UIT') : '--';
   var styleNow = classifyDriveStyle(state.rpm, state.throttle, state.load);
   if (styleCounts[styleNow] !== undefined && trip) styleCounts[styleNow] += 1;
   $('driveStyle').textContent = styleNow;
@@ -542,8 +561,14 @@ function renderDtc(r){
 window.onStatus = function(t, s){ setStatus(t, s); if (s === 'ok'){ lastDtcAt = Date.now(); native('readDtc'); } };
 window.onData = function(d){ render(d); };
 window.onDtc = function(r){ renderDtc(r); };
+window.onSuzukiTest = function(t){ $('testText').textContent = t || ''; $('testModal').classList.add('open'); };
+$('closeTest').onclick = function(){ $('testModal').classList.remove('open'); };
+$('copyTest').onclick = function(){
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText($('testText').textContent).catch(function(){});
+};
 $('connectBt').onclick = function(){ setStatus('Verbinden met auto...', 'wait'); native('connectBluetooth'); };
 $('adapter').onclick = function(){ native('chooseAdapter'); };
+$('canScanBtn').onclick = function(){ if (btConnected && confirm('Auto stil, contact aan. Passieve CAN-scan duurt ca. 4 seconden.')) native('canScan'); };
 $('clear').onclick = function(){ if (btConnected && confirm('Foutcodes wissen? Noteer ze eerst. Zelftests worden ook gereset (let op voor de APK). Motor uit, contact aan.')) native('clearDtc'); };
 $('mailBtn').onclick = function(){ window.location.href = 'mailto:?subject=' + encodeURIComponent('Sedici Rittenlog'); };
 $('history').onclick = function(){ $('tripLog').scrollTop = 0; };
@@ -587,10 +612,9 @@ native('ready');
 })();
 </script>
 <script>
-window.onSuzukiTest = function (t) { alert(t); };
 (function () {
   var b = document.createElement('button'); b.textContent = 'Suzuki-test';
-  b.onclick = function () { if (btConnected && confirm('Auto stil, contact aan. De test duurt ongeveer 30 seconden.')) window.Android.suzukiTest(); };
+  b.onclick = function () { if (btConnected && confirm('Auto stil, contact aan. De scan duurt ongeveer 40 seconden.')) window.Android.suzukiTest(); };
   document.querySelector('.dtc-head').appendChild(b);
 })();
 </script>
