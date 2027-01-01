@@ -56,8 +56,16 @@ svg.gauge{width:100%;height:56px;display:block}
 .tl i.o.on{background:#f59e0b;box-shadow:0 0 6px #f59e0b}
 .tl i.r.on{background:#ef4444;box-shadow:0 0 6px #ef4444}
 .awd-bar{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0}
-.awd-bar .pill{padding:3px 7px;border-radius:7px;font-size:11px;font-weight:700;background:#0d131a;border:1px solid #334155;color:#cbd5e1}
-.awd-bar .pill.active{background:#0c4a6e;border-color:#38bdf8;color:#e0f2fe}
+.awd-bar .pill{padding:3px 7px;border-radius:7px;font-size:11px;font-weight:700;background:#0d131a;border:1px solid #334155;color:#64748b}
+.awd-bar .pill.active-2wd{background:#0c4a6e;border-color:#38bdf8;color:#e0f2fe}
+.awd-bar .pill.active-auto{background:#14532d;border-color:#22c55e;color:#bbf7d0}
+.awd-bar .pill.active-lock{background:#7c2d12;border-color:#f97316;color:#fed7aa}
+#awdModeStyle{font-size:11px;font-weight:700;margin-left:4px}
+#awdModeStyle.eco{color:#4ade80}
+#awdModeStyle.cruiser{color:#38bdf8}
+#awdModeStyle.vlot{color:#fbbf24}
+#awdModeStyle.sport{color:#fb923c}
+#awdModeStyle.turbo{color:#f87171}
 .car-stage{flex:1 1 auto;min-height:0;background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:4px 8px;display:grid;grid-template-columns:minmax(120px,160px) minmax(0,1fr);gap:8px;align-items:center;overflow:hidden}
 svg.car{width:100%;max-width:160px;height:100%;max-height:100%;aspect-ratio:180 / 280;display:block;object-fit:contain}
 .car-side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;min-width:0;align-content:center}
@@ -135,7 +143,7 @@ svg.car{width:100%;max-width:160px;height:100%;max-height:100%;aspect-ratio:180 
         <span class="pill" id="btn2wd">2WD</span>
         <span class="pill" id="btnAuto">AUTO</span>
         <span class="pill" id="btnLock">LOCK</span>
-        <span id="awdMode"></span>
+        <span id="awdModeStyle">--</span>
       </span>
     </h2>
     <div class="top-mid">
@@ -226,10 +234,10 @@ svg.car{width:100%;max-width:160px;height:100%;max-height:100%;aspect-ratio:180 
       <div class="car-side">
         <div class="box" id="coolantBox"><b id="coolant">--</b><span id="coolantZone">Koel °C</span></div>
         <div class="box" id="voltBox"><b id="volt">--</b><span id="voltSub">Accu V</span></div>
-        <div class="box" id="cabinBox"><b id="cabinTemp">--°C</b><span id="cabinZone">Binnen</span></div>
-        <div class="kv"><small>Buiten</small><strong id="ambientTemp">--°C</strong></div>
+        <div class="box" id="cabinBox"><b id="cabinTemp">--</b><span id="cabinZone">Binnen n.v.t.</span></div>
+        <div class="kv"><small>Buiten (OBD)</small><strong id="ambientTemp">--</strong></div>
         <div class="kv"><small>4WD achter</small><strong id="awdPct">--</strong></div>
-        <div class="kv"><small>Carrosserie</small><strong id="bodyState">--</strong></div>
+        <div class="kv"><small>Deuren</small><strong id="bodyState">--</strong></div>
       </div>
     </div>
   </section>
@@ -307,7 +315,7 @@ var tripSamples = 0, tripSpeedSum = 0, tripMaxSpeed = 0, tripMaxCool = null, tri
 var styleCounts = { Eco:0, Cruiser:0, Vlot:0, Sport:0, Turbo:0 };
 var manualFuelL = (function(){ try { var v = parseFloat(localStorage.getItem('tankL')); return (!Number.isNaN(v) && v >= 0 && v <= TANK_L) ? v : null; } catch (e) { return null; } })();
 var lastFuelPct = (function(){ try { var v = parseFloat(localStorage.getItem('lastFuelPct')); return (!Number.isNaN(v) && v >= 0 && v <= 100) ? v : null; } catch(e){ return null; } })();
-avgEcon = (function(){ try { var v = parseFloat(localStorage.getItem('avgEcon')); return (!Number.isNaN(v) && v > 2 && v < 40) ? v : null; } catch(e){ return null; } })();
+avgEcon = (function(){ try { var v = parseFloat(localStorage.getItem('avgEcon')); return (!Number.isNaN(v) && v >= 5 && v <= 20) ? v : null; } catch(e){ return null; } })();
 try {
   if (avgEcon) { var el = document.getElementById('fuelEcon'); if (el) el.textContent = avgEcon.toFixed(1) + ' km/l'; }
   // toon tank/rijbereik meteen bij start
@@ -424,7 +432,7 @@ function updateBodyAndLights(){
   if (rev) parts.push('Achteruit');
   if (hoodOpen) parts.push('Motorkap');
   if (trunkOpen) parts.push('Achterklep');
-  return parts.length ? parts.join(' · ') : 'Dicht';
+  return parts.length ? parts.join(' · ') : 'Gesloten';
 }
 
 function updateFuelAndRange(d){
@@ -454,7 +462,7 @@ function updateFuelAndRange(d){
       if (!Number.isNaN(s) && s > 2 && s < 40) ref = s;
     } catch(e){}
   }
-  if (ref === null) ref = 12.0;  // fallback zodat rijbereik altijd berekend wordt
+  if (ref === null) ref = 11.0;  // typisch M16A gemengd
 
   if (liters !== null && pct !== null){
     $('fuelPctTxt').textContent = pct.toFixed(0) + '%';
@@ -536,32 +544,47 @@ function render(d){
   var awdKnown = typeof state.awd === 'number';
   var awd = awdKnown ? Math.max(0, Math.min(100, state.awd)) : 0;
   $('awdPct').textContent = awdKnown ? awd.toFixed(0) + '%' : '--';
-  $('awdMode').textContent = state.awdMode || '';
   $('awdL').setAttribute('fill', awd > 0 ? '#2ecc71' : '#475569');
   $('awdR').setAttribute('fill', awd > 0 ? '#2ecc71' : '#475569');
   $('awdPctL').textContent = awdKnown && awd > 0 ? awd.toFixed(0) + '%' : '';
   $('awdPctR').textContent = awdKnown && awd > 0 ? awd.toFixed(0) + '%' : '';
-  $('btn2wd').classList.toggle('active', state.awdMode === '2WD');
-  $('btnAuto').classList.toggle('active', state.awdMode === 'AUTO');
-  $('btnLock').classList.toggle('active', state.awdMode === 'LOCK');
+  // Alleen highlight, geen extra modelabel
+  ['btn2wd','btnAuto','btnLock'].forEach(function(id){
+    $(id).classList.remove('active','active-2wd','active-auto','active-lock');
+  });
+  if (state.awdMode === '2WD') $('btn2wd').classList.add('active-2wd');
+  else if (state.awdMode === 'LOCK') $('btnLock').classList.add('active-lock');
+  else if (state.awdMode === 'AUTO') $('btnAuto').classList.add('active-auto');
 
   $('bcmNote').textContent = typeof state.acOn === 'boolean' ? (state.acOn ? 'AAN' : 'UIT') : '--';
   var styleNow = classifyDriveStyle(state.rpm, state.throttle, state.load);
   if (styleCounts[styleNow] !== undefined && trip) styleCounts[styleNow] += 1;
   $('driveStyle').textContent = styleNow;
+  var styleEl = $('awdModeStyle');
+  if (styleEl) {
+    styleEl.textContent = styleNow;
+    styleEl.className = styleNow.toLowerCase();
+  }
 
   var loopTxt = state.loop || '--';
   if (typeof d.maf === 'number' && d.maf > 0){
-    var fuelLh = d.maf * 0.102;
-    if (speed > 5){
+    // MAF g/s → L/u: benzine AFR 14.7, dichtheid ~0.74 kg/L
+    // L/u = maf * 3600 / (14.7 * 740) ≈ maf * 0.331
+    var fuelLh = d.maf * 0.331;
+    if (speed > 5 && fuelLh > 0.05){
       var kml = speed / fuelLh;
-      var l100 = 100 / kml;
-      $('nowEcon').textContent = kml.toFixed(1) + ' km/l';
-      avgEcon = avgEcon === null ? kml : avgEcon * 0.9 + kml * 0.1;
-      try { localStorage.setItem('avgEcon', String(avgEcon)); } catch(e){}
-      $('fuelEcon').textContent = avgEcon.toFixed(1) + ' km/l';
-      if (trip){ tripEconSum += kml; tripEconN += 1; }
-      $('loopDetail').textContent = loopTxt + ' · ' + l100.toFixed(1) + ' L/100';
+      // Filter onrealistische uitschieters (typisch M16A: ~6–20 km/l)
+      if (kml >= 4 && kml <= 22) {
+        var l100 = 100 / kml;
+        $('nowEcon').textContent = kml.toFixed(1) + ' km/l';
+        avgEcon = avgEcon === null ? kml : avgEcon * 0.92 + kml * 0.08;
+        if (avgEcon < 4 || avgEcon > 22) avgEcon = kml;
+        try { localStorage.setItem('avgEcon', String(avgEcon)); } catch(e){}
+        $('fuelEcon').textContent = avgEcon.toFixed(1) + ' km/l';
+        if (trip){ tripEconSum += kml; tripEconN += 1; }
+        $('loopDetail').textContent = loopTxt + ' · ' + l100.toFixed(1) + ' L/100';
+        updateFuelAndRange(state);
+      }
     } else {
       $('nowEcon').textContent = fuelLh.toFixed(1) + ' L/u';
       $('loopDetail').textContent = loopTxt + ' · Stationair';
