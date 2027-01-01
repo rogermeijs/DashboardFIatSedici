@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{background:#0b0f14;color:#e8eef5;font:14px system-ui,sans-serif;display:flex;flex-direction:column;padding:8px;gap:8px;overflow:hidden}
+body{background:#0b0f14;color:#e8eef5;font:13px system-ui,sans-serif;display:flex;flex-direction:column;padding:6px;gap:5px;overflow:hidden;height:100vh;max-height:100vh}
 header{display:flex;align-items:center;gap:8px;background:#131a22;border:1px solid #243242;border-radius:10px;padding:7px 12px}
 #status{flex:1;color:#f39c12;font-weight:700}
 #status.ok{color:#2ecc71}
@@ -20,7 +20,7 @@ header{display:flex;align-items:center;gap:8px;background:#131a22;border:1px sol
 button{background:#1c2733;color:#e8eef5;border:1px solid #34465a;border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer}
 button.on{background:#1d4ed8;border-color:#3b82f6}
 button.danger{background:#7f1d1d;border-color:#ef4444}
-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) minmax(0,1fr);gap:8px;overflow:auto}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr);gap:6px;overflow:hidden}
 .panel{min-width:0;overflow:hidden;background:#131a22;border:1px solid #243242;border-radius:10px;padding:9px;display:flex;flex-direction:column;min-height:0;gap:7px}
 .panel.center{overflow:visible}
 .panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#93a4b8;display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -33,7 +33,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax
 .box.warn{background:#451a03;border-color:#f59e0b;color:#fcd34d}
 .box.alarm{background:#4a1d1d;border-color:#ef4444;color:#fca5a5}
 .trip-analysis{background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:7px 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.trip-list{flex:1;min-height:0;overflow-y:auto;background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:6px;font-size:12px}
+.trip-list{flex:0 0 auto;max-height:90px;min-height:0;overflow-y:auto;background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:4px;font-size:11px}
 .trip-item{padding:6px 7px;border-bottom:1px solid #1b2532;line-height:1.35}
 .trip-item:last-child{border-bottom:none}
 .top-mid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1.1fr);gap:6px;align-items:center}
@@ -58,8 +58,8 @@ svg.gauge{width:100%;height:56px;display:block}
 .awd-bar{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0}
 .awd-bar .pill{padding:3px 7px;border-radius:7px;font-size:11px;font-weight:700;background:#0d131a;border:1px solid #334155;color:#cbd5e1}
 .awd-bar .pill.active{background:#0c4a6e;border-color:#38bdf8;color:#e0f2fe}
-.car-stage{flex:1 1 auto;min-height:280px;flex-shrink:0;background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:10px 12px 14px;display:grid;grid-template-columns:minmax(160px,200px) minmax(0,1fr);gap:10px;align-items:center;overflow:visible}
-svg.car{width:100%;max-width:200px;height:auto;min-height:260px;aspect-ratio:180 / 280;display:block;flex-shrink:0;overflow:visible}
+.car-stage{flex:1 1 auto;min-height:0;background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:4px 8px;display:grid;grid-template-columns:minmax(120px,160px) minmax(0,1fr);gap:8px;align-items:center;overflow:hidden}
+svg.car{width:100%;max-width:160px;height:100%;max-height:100%;aspect-ratio:180 / 280;display:block;object-fit:contain}
 .car-side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;min-width:0;align-content:center}
 .kv{min-width:0;background:#131a22;border:1px solid #233040;border-radius:7px;padding:6px 8px}
 .kv small{display:block;color:#93a4b8;font-size:11px}
@@ -80,13 +80,12 @@ svg.car{width:100%;max-width:200px;height:auto;min-height:260px;aspect-ratio:180
 .stft-scale{position:relative;height:12px;background:linear-gradient(90deg,#ef4444 0%,#f59e0b 25%,#2ecc71 45%,#2ecc71 55%,#f59e0b 75%,#ef4444 100%);border-radius:999px;margin-top:4px}
 .stft-center{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:#fff;transform:translateX(-50%)}
 .stft-needle{position:absolute;top:-4px;width:10px;height:20px;border-radius:4px;background:#fff;border:2px solid #0b0f14;transform:translateX(-50%);left:50%;transition:left .2s}
-.dtc-panel{background:#131a22;border:1px solid #243242;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;height:106px;flex-shrink:0}
+.dtc-panel{background:#131a22;border:1px solid #243242;border-radius:8px;padding:4px 8px;display:flex;align-items:center;height:40px;flex-shrink:0}
 .dtc-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
 .dtc-head h2{flex:1;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#93a4b8}
 #list{flex:1;overflow-y:auto;display:flex;gap:6px;flex-wrap:wrap;align-content:flex-start}
 .code{border-left:4px solid #f39c12;background:#1c2733;border-radius:6px;padding:6px 9px;min-width:240px}
 .code small{display:block;color:#93a4b8;font-size:11px;margin-top:2px}
-footer{display:flex;align-items:center;gap:8px;background:#131a22;border:1px solid #243242;border-radius:8px;padding:6px 10px;color:#93a4b8;font-size:12px;flex-shrink:0}
 #trip{flex:1;color:#e8eef5}
 #testModal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
 #testModal.open{display:flex}
@@ -187,7 +186,7 @@ footer{display:flex;align-items:center;gap:8px;background:#131a22;border:1px sol
     </div>
 
     <div class="car-stage">
-      <svg class="car" viewBox="-30 -40 284 330" preserveAspectRatio="xMidYMid meet" aria-label="Witte Fiat Sedici bovenaanzicht">
+      <svg class="car" viewBox="-10 -10 244 280" preserveAspectRatio="xMidYMid meet" aria-label="Witte Fiat Sedici bovenaanzicht">
         <polygon id="beamConeL" points="74,26 24,-20 98,-20" fill="rgba(253,224,71,0)"/>
         <polygon id="beamConeR" points="150,26 126,-20 200,-20" fill="rgba(253,224,71,0)"/>
         <rect id="carBody" x="58" y="24" width="108" height="226" rx="32" fill="#eef2f7" stroke="#334155" stroke-width="3.5"/>
@@ -279,17 +278,13 @@ footer{display:flex;align-items:center;gap:8px;background:#131a22;border:1px sol
 
 <section class="dtc-panel">
   <div class="dtc-head">
-    <h2>Foutcodes (automatisch) <span id="mil"></span></h2>
-    <button id="canScanBtn">CAN-scan</button>
-    <button id="clear" class="danger">Wissen</button>
+    <h2>DTC <span id="mil"></span></h2>
+    <div id="list" style="flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Geen foutcodes</div>
+    <button id="canScanBtn">CAN</button>
+    <button id="clear" class="danger">Wis</button>
   </div>
-  <div id="list">Automatische DTC-uitlezing actief bij verbinding.</div>
 </section>
 
-<footer>
-  <div id="trip">Geen rit actief</div>
-  <span>Tank: 50 L</span>
-</footer>
 
 <div id="testModal">
   <div class="modal-box">
@@ -311,7 +306,14 @@ var trip = null, speed = 0, lastSpeedAt = 0, state = {}, lastPos = null, minVolt
 var tripSamples = 0, tripSpeedSum = 0, tripMaxSpeed = 0, tripMaxCool = null, tripEconSum = 0, tripEconN = 0, avgEcon = null, lastDtcAt = 0;
 var styleCounts = { Eco:0, Cruiser:0, Vlot:0, Sport:0, Turbo:0 };
 var manualFuelL = (function(){ try { var v = parseFloat(localStorage.getItem('tankL')); return (!Number.isNaN(v) && v >= 0 && v <= TANK_L) ? v : null; } catch (e) { return null; } })();
-var lastFuelPct = null;   // laatst bekende tank% – blijft staan tot er een nieuwe meting is
+var lastFuelPct = (function(){ try { var v = parseFloat(localStorage.getItem('lastFuelPct')); return (!Number.isNaN(v) && v >= 0 && v <= 100) ? v : null; } catch(e){ return null; } })();
+avgEcon = (function(){ try { var v = parseFloat(localStorage.getItem('avgEcon')); return (!Number.isNaN(v) && v > 2 && v < 40) ? v : null; } catch(e){ return null; } })();
+try {
+  if (avgEcon) { var el = document.getElementById('fuelEcon'); if (el) el.textContent = avgEcon.toFixed(1) + ' km/l'; }
+  // toon tank/rijbereik meteen bij start
+  setTimeout(function(){ if (typeof updateFuelAndRange === 'function') updateFuelAndRange({}); }, 50);
+} catch(e){}
+
 
 function $(id){ return document.getElementById(id); }
 function native(name){ if (window.Android && typeof window.Android[name] === 'function') window.Android[name](); }
@@ -428,9 +430,10 @@ function updateBodyAndLights(){
 function updateFuelAndRange(d){
   var liters = null, pct = null;
 
-  // Nieuwe meting? → onthouden
+  // Nieuwe meting? → onthouden + opslaan
   if (typeof d.fuelPct === 'number' && !Number.isNaN(d.fuelPct)){
     lastFuelPct = Math.max(0, Math.min(100, d.fuelPct));
+    try { localStorage.setItem('lastFuelPct', String(lastFuelPct)); } catch(e){}
   }
 
   // Altijd de laatst bekende waarde gebruiken (of handmatige override)
@@ -442,11 +445,21 @@ function updateFuelAndRange(d){
     pct = (liters / TANK_L) * 100;
   }
 
+  // Gemiddeld verbruik: live, of opgeslagen, of default 12 km/l (typisch M16A)
+  var ref = null;
+  if (typeof avgEcon === 'number' && avgEcon > 2 && avgEcon < 40) ref = avgEcon;
+  else {
+    try {
+      var s = parseFloat(localStorage.getItem('avgEcon'));
+      if (!Number.isNaN(s) && s > 2 && s < 40) ref = s;
+    } catch(e){}
+  }
+  if (ref === null) ref = 12.0;  // fallback zodat rijbereik altijd berekend wordt
+
   if (liters !== null && pct !== null){
     $('fuelPctTxt').textContent = pct.toFixed(0) + '%';
     $('fuelL').textContent = liters.toFixed(1) + ' L';
-    var ref = (typeof avgEcon === 'number' && avgEcon > 0) ? avgEcon : null;
-    $('rangeKm').textContent = ref ? Math.round(liters * ref) + ' km' : '-- km';
+    $('rangeKm').textContent = Math.round(liters * ref) + ' km';
   } else {
     $('fuelPctTxt').textContent = '--%';
     $('fuelL').textContent = '-- L';
@@ -545,6 +558,7 @@ function render(d){
       var l100 = 100 / kml;
       $('nowEcon').textContent = kml.toFixed(1) + ' km/l';
       avgEcon = avgEcon === null ? kml : avgEcon * 0.9 + kml * 0.1;
+      try { localStorage.setItem('avgEcon', String(avgEcon)); } catch(e){}
       $('fuelEcon').textContent = avgEcon.toFixed(1) + ' km/l';
       if (trip){ tripEconSum += kml; tripEconN += 1; }
       $('loopDetail').textContent = loopTxt + ' · ' + l100.toFixed(1) + ' L/100';
