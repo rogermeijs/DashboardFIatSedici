@@ -286,6 +286,14 @@ class MainActivity : Activity() {
                             (mode and 0x20) != 0 -> data.put("awdMode", "2WD")
                             else -> data.put("awdMode", "AUTO")
                         }
+                        // Byte 2 bewoog bij LOCK + optrekken (02 stil → 41 rijdend) – kandidaat %
+                        val eng = bytes.getOrNull(2) ?: -1
+                        if (eng in 0..100) {
+                            data.put("awd", eng.toDouble())
+                        } else if (eng > 100) {
+                            // soms schaal 0–255
+                            data.put("awd", (eng * 100.0 / 255.0).coerceIn(0.0, 100.0))
+                        }
                     }
                     val d0 = frames["3D0"]
                     if (d0 != null) {
