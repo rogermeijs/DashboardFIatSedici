@@ -168,6 +168,18 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun tryFuelFrom2100(elm: Elm): Double? {
+        val raw = elm.rawService21("7E0", "7E8", "2100") ?: return null
+        val hex = raw.replace(" ", "").replace("\r", "").replace("\n", "").uppercase()
+        val idx = hex.indexOf("6100")
+        if (idx < 0) return null
+        val payload = hex.substring(idx + 4)
+        val byteIndex = 101 * 2
+        if (payload.length < byteIndex + 2) return null
+        val v = payload.substring(byteIndex, byteIndex + 2).toIntOrNull(16) ?: return null
+        return (v / 2.55).coerceIn(0.0, 100.0)
+    }
+
     private fun session(bt: BluetoothAdapter, device: BluetoothDevice) {
         status("Verbinden met ${device.name}...", "wait")
         try { bt.cancelDiscovery() } catch (e: SecurityException) { }
@@ -203,7 +215,12 @@ class MainActivity : Activity() {
             if (cycle % 5 == 0) {
                 elm.pid("0B", 1)?.let { data.put("map", it[0]) }
                 elm.pid("10", 2)?.let { data.put("maf", (it[0] * 256 + it[1]) / 100.0) }
-                elm.pid("2F", 1)?.let { data.put("fuelPct", it[0] * 100.0 / 255) }
+                val fuelFrom2f = elm.pid("2F", 1)?.let { it[0] * 100.0 / 255 }
+                if (fuelFrom2f != null) {
+                    data.put("fuelPct", fuelFrom2f)
+                } else if (cycle % 15 == 0) {
+                    tryFuelFrom2100(elm)?.let { data.put("fuelPct", it) }
+                }
                 elm.pid("46", 1)?.let { data.put("ambient", it[0] - 40) }
                 elm.pid("05", 1)?.let { data.put("coolant", it[0] - 40) }
                 elm.pid("07", 1)?.let { data.put("ltft", (it[0] - 128) * 100.0 / 128) }
