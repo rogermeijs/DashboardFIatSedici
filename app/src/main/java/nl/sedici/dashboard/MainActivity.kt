@@ -331,7 +331,8 @@ class MainActivity : Activity() {
                     if (speed > 0) "Zet de auto eerst stil." else elm.suzukiTest()))
                 "can_scan" -> {
                     status("Passieve CAN-scan bezig (3.5s)...", "wait")
-                    val report = if (speed > 0) "Zet de auto eerst stil." else elm.passiveCanScan()
+                    // CAN-scan mag rijdend (voor 4WD-% e.d.); Suzuki-test blijft stil
+                    val report = elm.passiveCanScan(durationMs = if (speed > 5) 2500 else 3500)
                     status("Verbonden met de auto (${device.name ?: device.address})", "ok")
                     js("onSuzukiTest", JSONObject.quote(report))
                 }
