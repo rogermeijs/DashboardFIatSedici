@@ -127,44 +127,74 @@ class Elm(private val input: InputStream, private val out: OutputStream) {
     }
 
     /**
-     * K-Line (ISO 14230) – zo leest SZ Viewer 4WD/BCM op oudere Suzuki/Sedici.
-     * address bv. "21" (4WD), "5A" (BCM), "29" (ABS), "12" (ECM).
+     * K-Line (ISO 14230 / KWP2000) – zoals SZ Viewer voor 4WD/EMCD/BCM op oudere Suzuki.
+     * Probeert fast-init (ATFI) én 5-baud (ATSI), protocol 4 en 5.
      */
     fun klineRead(address: String, lid: String = "08"): IntArray? {
-        send("ATSP5")
-        send("ATSH81${address}F1")
-        val init = send("ATFI", 4000)
-        if (init == null || init.contains("ERROR", ignoreCase = true) || init.contains("UNABLE", ignoreCase = true)) {
-            restoreCan()
-            return null
-        }
-        val raw = send("21$lid", 2500)
-        restoreCan()
-        return if (raw == null) null else parseLocal(raw, lid)
+        val raw = klineRaw(address, "21$lid") ?: return null
+        if (raw.startsWith("init mislukt") || raw.contains("NO DATA") || raw.contains("ERROR")) return null
+        return parseLocal(raw, lid)
     }
 
-    /** Ruwe K-Line response (diagnose). */
+    /**
+     * Ruwe K-Line response. Probeert meerdere init-methodes.
+     * address = ECU-adres, bv. "21" (4WD/EMCD), "5A" (BCM), "29" (ABS).
+     */
     fun klineRaw(address: String, cmd: String = "2108"): String? {
-        send("ATSP5")
-        send("ATSH81${address}F1")
-        val init = send("ATFI", 4000)
-        if (init == null || init.contains("ERROR", ignoreCase = true) || init.contains("UNABLE", ignoreCase = true)) {
-            restoreCan()
-            return "init mislukt: ${init ?: "null"}"
+        val attempts = listOf(
+            // protocol, init-cmd, header
+            Triple("5", "ATFI", "81${address}F1"),
+            Triple("4", "ATFI", "81${address}F1"),
+            Triple("5", "ATSI", "81${address}F1"),
+            Triple("4", "ATSI", "81${address}F1"),
+            // sommige modules willen tester-adres F1 met andere start
+            Triple("5", "ATFI", "80${address}F1"),
+            Triple("5", "ATSI", "80${address}F1")
+        )
+        var lastFail: String? = null
+        for ((sp, initCmd, hdr) in attempts) {
+            try {
+                send("ATPC")
+                send("ATSP$sp")
+                send("ATH1")
+                send("ATE0")
+                send("ATSH$hdr")
+                val init = send(initCmd, 5000)
+                if (init == null || init.contains("ERROR", ignoreCase = true) ||
+                    init.contains("UNABLE", ignoreCase = true) || init.contains("BUS INIT", ignoreCase = true) && init.contains("ERROR")) {
+                    lastFail = "init $initCmd SP$sp hdr=$hdr: ${init ?: "null"}"
+                    continue
+                }
+                val raw = send(cmd, 3000)?.trim()
+                if (raw != null && raw.isNotEmpty() &&
+                    !raw.contains("NO DATA", ignoreCase = true) &&
+                    !raw.contains("ERROR", ignoreCase = true) &&
+                    !raw.contains("UNABLE", ignoreCase = true) &&
+                    !raw.contains("BUS INIT", ignoreCase = true)
+                ) {
+                    restoreCan()
+                    return raw
+                }
+                lastFail = "cmd $cmd SP$sp: ${raw ?: "null"}"
+            } catch (e: Exception) {
+                lastFail = e.message
+            }
         }
-        val raw = send(cmd, 2500)?.trim()
         restoreCan()
-        return raw
+        return "init mislukt: ${lastFail ?: "onbekend"}"
     }
 
     private fun restoreCan() {
-        send("ATPC")
-        send("ATD")
-        init()
-        connectCar()
+        try {
+            send("ATPC")
+            send("ATD")
+            init()
+            connectCar()
+        } catch (_: Exception) {
+        }
     }
 
-    /** Uitgebreide scan: CAN + K-Line (zoals SZ Viewer). */
+    /** Uitgebreide scan: CAN + K-Line (fast + 5-baud, meerdere adressen). */
     fun suzukiTest(): String {
         val report = StringBuilder()
         report.append("--- CAN ---\n")
@@ -198,25 +228,32 @@ class Elm(private val input: InputStream, private val out: OutputStream) {
         send("ATSH7DF")
         send("ATAR")
 
-        report.append("--- K-Line (SZ Viewer stijl) ---\n")
+        report.append("--- K-Line (fast + 5-baud) ---\n")
         val klineTargets = listOf(
             "ECM" to "12",
+            "ECM2" to "10",
             "4WD/EMCD" to "21",
+            "4WD2" to "28",
+            "4WD3" to "18",
             "ABS" to "29",
+            "ABS2" to "28",
             "BCM" to "5A",
+            "BCM2" to "60",
             "SRS" to "59",
             "AC" to "99",
-            "AWD2" to "9C"
+            "AWD2" to "9C",
+            "IPC" to "61"
         )
         for ((name, addr) in klineTargets) {
+            // Probeer 2108, anders 2100, anders 3E (tester present)
             val r08 = klineRaw(addr, "2108")
-            val r00 = if (r08 == null || r08.contains("NO DATA") || r08.contains("init mislukt")) {
-                klineRaw(addr, "2100")
-            } else null
-            val best = when {
-                r08 != null && !r08.contains("NO DATA") && !r08.contains("init mislukt") && !r08.contains("ERROR") -> r08.take(90)
-                r00 != null && !r00.contains("NO DATA") && !r00.contains("init mislukt") && !r00.contains("ERROR") -> r00.take(90)
-                else -> "geen data"
+            val ok08 = r08 != null && !r08.contains("NO DATA") && !r08.contains("init mislukt") && !r08.contains("ERROR")
+            val best = if (ok08) {
+                r08!!.take(100)
+            } else {
+                val r00 = klineRaw(addr, "2100")
+                val ok00 = r00 != null && !r00.contains("NO DATA") && !r00.contains("init mislukt") && !r00.contains("ERROR")
+                if (ok00) r00!!.take(100) else (r08 ?: r00 ?: "geen data").take(80)
             }
             report.append("$name (K-$addr): $best\n")
         }
@@ -284,6 +321,61 @@ class Elm(private val input: InputStream, private val out: OutputStream) {
             sb.append("$id (${pair.first}x): ${pair.second}\n")
         }
         return sb.toString()
+    }
+
+
+    /**
+     * Kort passief meeluisteren op specifieke 11-bit CAN-ID's (bijv. "3B0","3D0").
+     * Geeft map id -> laatste payload-hex (spaties).
+     */
+    fun sampleCanIds(ids: List<String>, durationMs: Long = 900): Map<String, String> {
+        val want = ids.map { it.uppercase().replace(" ", "").let { x -> if (x.length >= 3) x.takeLast(3) else x.padStart(3, '0') } }.toSet()
+        val last = linkedMapOf<String, String>()
+        drain()
+        send("ATH1")
+        send("ATS1")
+        out.write("ATMA\r".toByteArray(Charsets.US_ASCII))
+        out.flush()
+        val buf = StringBuilder()
+        val end = System.currentTimeMillis() + durationMs
+        try {
+            while (System.currentTimeMillis() < end) {
+                if (input.available() > 0) {
+                    val c = input.read()
+                    if (c == -1) break
+                    if (c == '\r'.code || c == '\n'.code) {
+                        val line = buf.toString().trim().uppercase()
+                        buf.setLength(0)
+                        if (line.isEmpty() || line.contains("STOPPED") || line.contains("BUFFER")) continue
+                        val parts = line.split(Regex("\\s+")).filter { it.isNotEmpty() }
+                        if (parts.size >= 2) {
+                            var id = parts[0]
+                            if (id.length > 3) id = id.takeLast(3)
+                            id = id.padStart(3, '0')
+                            if (id in want) {
+                                last[id] = parts.drop(1).joinToString(" ")
+                            }
+                        }
+                    } else if (c != '>'.code && c != 0) {
+                        buf.append(c.toChar())
+                    }
+                } else {
+                    Thread.sleep(5)
+                }
+            }
+        } finally {
+            try {
+                out.write("\r".toByteArray(Charsets.US_ASCII))
+                out.flush()
+                Thread.sleep(150)
+                drain()
+            } catch (_: Exception) {
+            }
+        }
+        send("ATPC")
+        send("ATSP0")
+        send("0100", 8000)
+        return last
     }
 
     fun voltage(): Double? {
