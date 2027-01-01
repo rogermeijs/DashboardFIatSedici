@@ -20,12 +20,12 @@ header{display:flex;align-items:center;gap:8px;background:#131a22;border:1px sol
 button{background:#1c2733;color:#e8eef5;border:1px solid #34465a;border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer}
 button.on{background:#1d4ed8;border-color:#3b82f6}
 button.danger{background:#7f1d1d;border-color:#ef4444}
-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.75fr) minmax(0,1fr);gap:8px;overflow:hidden}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) minmax(0,1fr);gap:8px;overflow:hidden}
 .panel{min-width:0;overflow:hidden;background:#131a22;border:1px solid #243242;border-radius:10px;padding:9px;display:flex;flex-direction:column;min-height:0;gap:7px}
 .panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#93a4b8;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .trip-stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
 .box{min-width:0;background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.box b{font-size:18px;line-height:1.15}
+.box b{font-size:16px;line-height:1.15;word-break:break-word}
 .box span{color:#93a4b8;font-size:11px}
 .box.cold{background:#0c2640;border-color:#38bdf8;color:#bae6fd}
 .box.good{background:#0d2e20;border-color:#2ecc71;color:#86efac}
@@ -37,14 +37,14 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax
 .trip-item:last-child{border-bottom:none}
 .top-mid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1.1fr);gap:6px;align-items:center}
 .speed-box{background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:6px;text-align:center}
-.speed-box b{font-size:58px;line-height:1;display:block}
+.speed-box b{font-size:54px;line-height:1;display:block}
 .speed-box span{font-size:12px;color:#93a4b8}
 svg.gauge{width:100%;height:56px;display:block}
 .pedal-wrap{background:#0d131a;border:1px solid #1e2a38;border-radius:6px;padding:4px 7px;margin-top:2px}
 .pedal-bar{height:7px;background:#1e293b;border-radius:999px;overflow:hidden;margin-top:3px}
 .pedal-fill{height:100%;width:0%;background:#38bdf8;transition:width .15s}
-.fuel-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.fuel-strip .kv strong{font-size:18px}
+.fuel-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.fuel-strip .kv strong{font-size:14px}
 .power-bar{background:#0d131a;border:1px solid #233040;border-radius:8px;padding:6px 9px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
 .power-bar.ok{border-color:#2ecc71;background:#0b2319}
 .power-bar.warn{border-color:#f59e0b;background:#2b1c08}
@@ -57,12 +57,12 @@ svg.gauge{width:100%;height:56px;display:block}
 .awd-bar{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0}
 .awd-bar .pill{padding:3px 7px;border-radius:7px;font-size:11px;font-weight:700;background:#0d131a;border:1px solid #334155;color:#cbd5e1}
 .awd-bar .pill.active{background:#0c4a6e;border-color:#38bdf8;color:#e0f2fe}
-.car-stage{flex:1;min-height:170px;background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:8px;display:grid;grid-template-columns:minmax(150px,1.35fr) minmax(0,1fr);gap:8px;align-items:center;overflow:hidden}
-svg.car{width:100%;height:100%;max-height:240px;display:block}
+.car-stage{flex:1;min-height:190px;background:#0d131a;border:1px solid #1e2a38;border-radius:8px;padding:8px;display:grid;grid-template-columns:180px minmax(0,1fr);gap:8px;align-items:center;overflow:hidden}
+svg.car{width:180px;height:220px;display:block;flex-shrink:0}
 .car-side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;min-width:0}
 .kv{min-width:0;background:#131a22;border:1px solid #233040;border-radius:7px;padding:6px 8px}
 .kv small{display:block;color:#93a4b8;font-size:11px}
-.kv strong{font-size:14px}
+.kv strong{font-size:13px;word-break:break-word}
 .analysis-stack{display:flex;flex-direction:column;gap:5px;flex:1;min-height:0;overflow-y:auto}
 .acard{background:#0d131a;border:1px solid #233040;border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;gap:2px}
 .acard-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -115,6 +115,7 @@ footer{display:flex;align-items:center;gap:8px;background:#131a22;border:1px sol
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button id="tripBtn" style="flex:1">Start rit</button>
+      <button id="stopBtn">Stopplek</button>
       <button id="mailBtn">Mail</button>
       <button id="history">Log</button>
     </div>
@@ -171,8 +172,9 @@ footer{display:flex;align-items:center;gap:8px;background:#131a22;border:1px sol
     </div>
 
     <div class="fuel-strip">
-      <div class="kv"><small>Tank (50 L)</small><strong id="fuelL">-- L</strong></div>
+      <div class="kv" id="fuelBox" style="cursor:pointer" title="Tik om tankinhoud in te stellen"><small>Tank (50 L) ✎</small><strong id="fuelL">-- L</strong></div>
       <div class="kv"><small>Tank %</small><strong id="fuelPctTxt">--%</strong></div>
+      <div class="kv"><small>Huidig</small><strong id="nowEcon">--</strong></div>
       <div class="kv"><small>Gem. verbruik</small><strong id="fuelEcon">-- km/l</strong></div>
       <div class="kv"><small>Rijbereik</small><strong id="rangeKm">-- km</strong></div>
     </div>
@@ -307,6 +309,7 @@ const TANK_L = 50;
 var trip = null, speed = 0, lastSpeedAt = 0, state = {}, lastPos = null, minVolt = null, btConnected = false;
 var tripSamples = 0, tripSpeedSum = 0, tripMaxSpeed = 0, tripMaxCool = null, tripEconSum = 0, tripEconN = 0, avgEcon = null, lastDtcAt = 0;
 var styleCounts = { Eco:0, Cruiser:0, Vlot:0, Sport:0, Turbo:0 };
+var manualFuelL = (function(){ try { var v = parseFloat(localStorage.getItem('tankL')); return (!Number.isNaN(v) && v >= 0 && v <= TANK_L) ? v : null; } catch (e) { return null; } })();
 
 function $(id){ return document.getElementById(id); }
 function native(name){ if (window.Android && typeof window.Android[name] === 'function') window.Android[name](); }
@@ -420,6 +423,39 @@ function updateBodyAndLights(){
   return parts.length ? parts.join(' · ') : 'Dicht';
 }
 
+function updateFuelAndRange(d){
+  var liters = null, pct = null;
+  if (typeof d.fuelPct === 'number' && !Number.isNaN(d.fuelPct)){
+    pct = Math.max(0, Math.min(100, d.fuelPct));
+    liters = (pct / 100) * TANK_L;
+  } else if (typeof manualFuelL === 'number'){
+    liters = Math.max(0, Math.min(TANK_L, manualFuelL));
+    pct = (liters / TANK_L) * 100;
+  }
+  if (liters !== null && pct !== null){
+    $('fuelPctTxt').textContent = pct.toFixed(0) + '%';
+    $('fuelL').textContent = liters.toFixed(1) + ' L';
+    var ref = (typeof avgEcon === 'number' && avgEcon > 0) ? avgEcon : null;
+    $('rangeKm').textContent = ref ? Math.round(liters * ref) + ' km' : '-- km';
+  } else {
+    $('fuelPctTxt').textContent = '--%';
+    $('fuelL').textContent = '-- L';
+    $('rangeKm').textContent = '-- km';
+  }
+}
+
+$('fuelBox').onclick = function(){
+  var cur = (manualFuelL !== null) ? manualFuelL.toFixed(1) : '';
+  var inp = prompt('Geen OBD PID 2F ontvangen. Vul geschatte tankinhoud in liters (0 - 50):', cur);
+  if (inp === null) return;
+  var val = parseFloat(inp.replace(',', '.'));
+  if (!Number.isNaN(val) && val >= 0 && val <= TANK_L){
+    manualFuelL = val;
+    try { localStorage.setItem('tankL', String(val)); } catch (e) {}
+    updateFuelAndRange(state);
+  }
+};
+
 function render(d){
   state = Object.assign({}, state, d);
   show('speed', d.speed); show('coolant', d.coolant); show('volt', d.volt, 1);
@@ -468,19 +504,7 @@ function render(d){
     else setCardState('driftCard','driftBadge','ok','OK');
   }
 
-  if (typeof d.fuelPct === 'number'){
-    var pct = Math.max(0, Math.min(100, d.fuelPct));
-    var liters = (pct / 100) * TANK_L;
-    $('fuelPctTxt').textContent = pct.toFixed(0) + '%';
-    $('fuelL').textContent = liters.toFixed(1) + ' L';
-    var ref = (typeof d.kml === 'number' && d.kml > 0) ? d.kml : avgEcon;
-    $('rangeKm').textContent = (ref && ref > 0) ? Math.round(liters * ref) + ' km' : '-- km';
-  }
-  if (typeof d.kml === 'number' && d.kml > 0){
-    $('fuelEcon').textContent = d.kml.toFixed(1) + ' km/l';
-    avgEcon = (avgEcon === null) ? d.kml : (avgEcon * 0.85 + d.kml * 0.15);
-    if (trip){ tripEconSum += d.kml; tripEconN += 1; }
-  }
+  updateFuelAndRange(d);
 
   var bodyText = updateBodyAndLights();
   $('bodyState').textContent = bodyText;
@@ -504,13 +528,24 @@ function render(d){
   $('driveStyle').textContent = styleNow;
 
   var loopTxt = state.loop || '--';
-  if (typeof d.maf === 'number' && d.maf > 0 && speed > 5){
-    var kml = speed / (d.maf * 3600 / (14.7 * 745));
-    avgEcon = avgEcon === null ? kml : avgEcon * 0.9 + kml * 0.1;
-    $('fuelEcon').textContent = kml.toFixed(1) + ' km/l';
-    if (trip){ tripEconSum += kml; tripEconN += 1; }
+  if (typeof d.maf === 'number' && d.maf > 0){
+    var fuelLh = d.maf * 0.102;
+    if (speed > 5){
+      var kml = speed / fuelLh;
+      var l100 = 100 / kml;
+      $('nowEcon').textContent = kml.toFixed(1) + ' km/l';
+      avgEcon = avgEcon === null ? kml : avgEcon * 0.9 + kml * 0.1;
+      $('fuelEcon').textContent = avgEcon.toFixed(1) + ' km/l';
+      if (trip){ tripEconSum += kml; tripEconN += 1; }
+      $('loopDetail').textContent = loopTxt + ' · ' + l100.toFixed(1) + ' L/100';
+    } else {
+      $('nowEcon').textContent = fuelLh.toFixed(1) + ' L/u';
+      $('loopDetail').textContent = loopTxt + ' · Stationair';
+    }
+    updateFuelAndRange(state);
+  } else {
+    $('loopDetail').textContent = loopTxt + ' · VVT --°';
   }
-  $('loopDetail').textContent = loopTxt + ' · VVT --°';
   setCardState('loopCard','loopBadge', loopTxt === '--' ? '' : (loopTxt.indexOf('storing') >= 0 ? 'warn' : 'ok'), loopTxt);
 
   var dt = (typeof d.iat === 'number' && typeof d.ambient === 'number') ? (d.iat - d.ambient) : null;
@@ -527,7 +562,10 @@ function render(d){
   $('railEgr').textContent = (typeof d.railBar === 'number' ? d.railBar.toFixed(0) : '--') + ' / ' + (typeof egrV === 'number' ? egrV.toFixed(0) + '%' : '--');
   $('o2Val').textContent = (typeof o2_1 === 'number' ? o2_1.toFixed(2) : '--') + ' / ' + (typeof o2_2 === 'number' ? o2_2.toFixed(2) : '--');
 
-  if (typeof d.lat === 'number' && typeof d.lon === 'number'){ lastPos = {lat: d.lat, lon: d.lon, address: d.address || ''}; $('gpsAddr').textContent = d.address || (d.lat.toFixed(4) + ', ' + d.lon.toFixed(4)); }
+  if (typeof d.lat === 'number' && typeof d.lon === 'number' && (d.lat !== 0 || d.lon !== 0)){
+    lastPos = {lat: d.lat, lon: d.lon, address: d.address || ''};
+    $('gpsAddr').textContent = d.address || (d.lat.toFixed(4) + ', ' + d.lon.toFixed(4));
+  }
   if ('speed' in d){
     var now = Date.now();
     if (trip && now - lastSpeedAt < 5000){ trip.km += (speed + d.speed) / 2 * (now - lastSpeedAt) / 3600000; tripSamples += 1; tripSpeedSum += d.speed; tripMaxSpeed = Math.max(tripMaxSpeed, d.speed); }
@@ -558,65 +596,4 @@ function renderDtc(r){
   if (!list.children.length) list.textContent = 'Geen foutcodes.';
 }
 
-window.onStatus = function(t, s){ setStatus(t, s); if (s === 'ok'){ lastDtcAt = Date.now(); native('readDtc'); } };
-window.onData = function(d){ render(d); };
-window.onDtc = function(r){ renderDtc(r); };
-window.onSuzukiTest = function(t){ $('testText').textContent = t || ''; $('testModal').classList.add('open'); };
-$('closeTest').onclick = function(){ $('testModal').classList.remove('open'); };
-$('copyTest').onclick = function(){
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText($('testText').textContent).catch(function(){});
-};
-$('connectBt').onclick = function(){ setStatus('Verbinden met auto...', 'wait'); native('connectBluetooth'); };
-$('adapter').onclick = function(){ native('chooseAdapter'); };
-$('canScanBtn').onclick = function(){ if (btConnected && confirm('Auto stil, contact aan. Passieve CAN-scan duurt ca. 4 seconden.')) native('canScan'); };
-$('clear').onclick = function(){ if (btConnected && confirm('Foutcodes wissen? Noteer ze eerst. Zelftests worden ook gereset (let op voor de APK). Motor uit, contact aan.')) native('clearDtc'); };
-$('mailBtn').onclick = function(){ window.location.href = 'mailto:?subject=' + encodeURIComponent('Sedici Rittenlog'); };
-$('history').onclick = function(){ $('tripLog').scrollTop = 0; };
-setInterval(function(){ if (!trip) return; var el = Date.now() - trip.start; $('tripTime').textContent = Math.floor(el/60000) + ' min'; $('tripKm').textContent = trip.km.toFixed(1) + ' km'; }, 1000);
-render({});
-native('ready');
-</script>
-<script>
-// Ritten: automatisch, met WGS84-coordinaten en adres, en bewaard na herstarten (zonder 5-minuten timeout)
-(function () {
-  function read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
-  function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function place(p) { return p ? (p.address || 'adres onbekend') + ' (' + p.lat.toFixed(6) + ', ' + p.lon.toFixed(6) + ')' : 'geen GPS'; }
-  function time(t) { return new Date(t).toLocaleTimeString('nl-NL').slice(0, 5); }
-  function line(t) { return new Date(t.start).toLocaleDateString('nl-NL') + ' ' + time(t.start) + '-' + time(t.end) + ', ' + t.km.toFixed(1) + ' km\nVan: ' + place(t.a) + '\nNaar: ' + place(t.b); }
-  function list() {
-    var box = $('tripLog'); box.innerHTML = '';
-    (read('ritten') || []).forEach(function (t) {
-      var e = document.createElement('div'); e.className = 'trip-item'; e.style.whiteSpace = 'pre-line'; e.textContent = line(t); box.appendChild(e);
-    });
-  }
-  function keep(t) { if (t && t.km >= 0.1) write('ritten', [t].concat(read('ritten') || []).slice(0, 500)); write('open', null); list(); }
-  function begin() {
-    trip = {start: Date.now(), end: Date.now(), km: 0, a: lastPos, b: lastPos};
-    tripSamples = 0; tripSpeedSum = 0; tripMaxSpeed = 0; tripEconSum = 0; tripEconN = 0; $('tripBtn').textContent = 'Stop rit';
-  }
-  function end() { var t = trip; trip = null; $('tripBtn').textContent = 'Start rit'; keep(t); }
-  $('tripBtn').onclick = function () { if (trip) end(); else begin(); };
-  $('mailBtn').onclick = function () { var text = (read('ritten') || []).map(line).join('\n\n'); if (text && window.Android) window.Android.share(text); };
-  setInterval(function () {
-    var fresh = btConnected && Date.now() - lastSpeedAt < 5000;
-    if (fresh && speed > 0 && !trip) begin();
-    if (!trip) return;
-    if (fresh) trip.end = Date.now();
-    if (lastPos) { if (!trip.a || (!trip.a.address && trip.km < 0.1)) trip.a = lastPos; trip.b = lastPos; }
-    write('open', trip);
-  }, 1000);
-  list();
-  var open = read('open');
-  if (open) { trip = open; $('tripBtn').textContent = 'Stop rit'; }
-})();
-</script>
-<script>
-(function () {
-  var b = document.createElement('button'); b.textContent = 'Suzuki-test';
-  b.onclick = function () { if (btConnected && confirm('Auto stil, contact aan. De scan duurt ongeveer 40 seconden.')) window.Android.suzukiTest(); };
-  document.querySelector('.dtc-head').appendChild(b);
-})();
-</script>
-</body>
-</html>
+window.onStatus = function(t, s){ setStatus(t, s); if (s === 'ok'){ lastDtcAt = Date.now(); native('read
