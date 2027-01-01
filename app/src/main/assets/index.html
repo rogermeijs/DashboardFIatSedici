@@ -446,7 +446,7 @@ function updateFuelAndRange(d){
 
 $('fuelBox').onclick = function(){
   var cur = (manualFuelL !== null) ? manualFuelL.toFixed(1) : '';
-  var inp = prompt('Geen OBD PID 2F ontvangen. Vul geschatte tankinhoud in liters (0 - 50):', cur);
+  var inp = prompt('Geen tank-PID ontvangen. Vul geschatte tankinhoud in liters (0 - 50):', cur);
   if (inp === null) return;
   var val = parseFloat(inp.replace(',', '.'));
   if (!Number.isNaN(val) && val >= 0 && val <= TANK_L){
@@ -596,4 +596,75 @@ function renderDtc(r){
   if (!list.children.length) list.textContent = 'Geen foutcodes.';
 }
 
-window.onStatus = function(t, s){ setStatus(t, s); if (s === 'ok'){ lastDtcAt = Date.now(); native('read
+window.onStatus = function(t, s){ setStatus(t, s); if (s === 'ok'){ lastDtcAt = Date.now(); native('readDtc'); } };
+window.onData = function(d){ render(d); };
+window.onDtc = function(r){ renderDtc(r); };
+window.onSuzukiTest = function(t){ $('testText').textContent = t || ''; $('testModal').classList.add('open'); };
+$('closeTest').onclick = function(){ $('testModal').classList.remove('open'); };
+$('copyTest').onclick = function(){
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText($('testText').textContent).catch(function(){});
+};
+$('connectBt').onclick = function(){ setStatus('Verbinden met auto...', 'wait'); native('connectBluetooth'); };
+$('adapter').onclick = function(){ native('chooseAdapter'); };
+$('canScanBtn').onclick = function(){ if (btConnected && confirm('Auto stil, contact aan. Passieve CAN-scan duurt ca. 4 seconden.')) native('canScan'); };
+$('clear').onclick = function(){ if (btConnected && confirm('Foutcodes wissen? Noteer ze eerst. Zelftests worden ook gereset (let op voor de APK). Motor uit, contact aan.')) native('clearDtc'); };
+$('mailBtn').onclick = function(){ window.location.href = 'mailto:?subject=' + encodeURIComponent('Sedici Rittenlog'); };
+$('history').onclick = function(){ $('tripLog').scrollTop = 0; };
+setInterval(function(){ if (!trip) return; var el = Date.now() - trip.start; $('tripTime').textContent = Math.floor(el/60000) + ' min'; $('tripKm').textContent = trip.km.toFixed(1) + ' km'; }, 1000);
+render({});
+native('ready');
+</script>
+<script>
+// Ritten: automatisch, met WGS84-coordinaten en adres, stopplekken en bewaard na herstarten
+(function () {
+  function read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function place(p) { return p ? (p.address || 'adres onbekend') + ' (' + p.lat.toFixed(6) + ', ' + p.lon.toFixed(6) + ')' : 'geen GPS'; }
+  function time(t) { return new Date(t).toLocaleTimeString('nl-NL').slice(0, 5); }
+  function line(t) {
+    var stops = (t.stops && t.stops.length) ? '\nStopplekken: ' + t.stops.map(function(s){ return time(s.t) + ' ' + place(s.p); }).join(' | ') : '';
+    return new Date(t.start).toLocaleDateString('nl-NL') + ' ' + time(t.start) + '-' + time(t.end) + ', ' + t.km.toFixed(1) + ' km\nVan: ' + place(t.a) + '\nNaar: ' + place(t.b) + stops;
+  }
+  function list() {
+    var box = $('tripLog'); box.innerHTML = '';
+    (read('ritten') || []).forEach(function (t) {
+      var e = document.createElement('div'); e.className = 'trip-item'; e.style.whiteSpace = 'pre-line'; e.textContent = line(t); box.appendChild(e);
+    });
+  }
+  function keep(t) { if (t && t.km >= 0.1) write('ritten', [t].concat(read('ritten') || []).slice(0, 500)); write('open', null); list(); }
+  function begin() {
+    trip = {start: Date.now(), end: Date.now(), km: 0, a: lastPos, b: lastPos, stops: []};
+    tripSamples = 0; tripSpeedSum = 0; tripMaxSpeed = 0; tripEconSum = 0; tripEconN = 0; $('tripBtn').textContent = 'Stop rit';
+  }
+  function end() { var t = trip; trip = null; $('tripBtn').textContent = 'Start rit'; keep(t); }
+  $('tripBtn').onclick = function () { if (trip) end(); else begin(); };
+  $('stopBtn').onclick = function () {
+    if (!trip) begin();
+    trip.stops = trip.stops || [];
+    trip.stops.push({t: Date.now(), p: lastPos});
+    write('open', trip);
+    $('trip').textContent = 'Stopplek opgeslagen (' + trip.stops.length + ')';
+  };
+  $('mailBtn').onclick = function () { var text = (read('ritten') || []).map(line).join('\n\n'); if (text && window.Android) window.Android.share(text); };
+  setInterval(function () {
+    var fresh = btConnected && Date.now() - lastSpeedAt < 5000;
+    if (fresh && speed > 0 && !trip) begin();
+    if (!trip) return;
+    if (fresh) trip.end = Date.now();
+    if (lastPos) { if (!trip.a || (!trip.a.address && trip.km < 0.1)) trip.a = lastPos; trip.b = lastPos; }
+    write('open', trip);
+  }, 1000);
+  list();
+  var open = read('open');
+  if (open) { trip = open; $('tripBtn').textContent = 'Stop rit'; }
+})();
+</script>
+<script>
+(function () {
+  var b = document.createElement('button'); b.textContent = 'Suzuki-test';
+  b.onclick = function () { if (btConnected && confirm('Auto stil, contact aan. De scan duurt ongeveer 40 seconden.')) window.Android.suzukiTest(); };
+  document.querySelector('.dtc-head').appendChild(b);
+})();
+</script>
+</body>
+</html>
