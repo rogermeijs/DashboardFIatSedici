@@ -4,7 +4,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 
-/** Praat met een ELM327-adapter. Geen Android-code, dus los te testen. */
+/** Praat met een ELM327 / iCar Pro-adapter. Geen Android-code, dus los te testen. */
 class Elm(private val input: InputStream, private val out: OutputStream) {
 
     private var timeouts = 0
@@ -12,12 +12,11 @@ class Elm(private val input: InputStream, private val out: OutputStream) {
 
     /** Stuurt een commando en wacht op de prompt '>'. Null als die niet op tijd komt. */
     fun send(cmd: String, timeoutMs: Long = 2000): String? {
-        drain()                                   // oude, te late antwoorden weggooien
+        drain()
         out.write((cmd + "\r").toByteArray(Charsets.US_ASCII))
         out.flush()
         val answer = readUntilPrompt(timeoutMs)
         if (answer == null) {
-            // Niet meteen iets nieuws sturen: dat breekt de adapter af. Eerst uitwachten.
             readUntilPrompt(2000)
             if (++timeouts >= 3) throw IOException("Adapter reageert niet")
         } else {
@@ -48,13 +47,13 @@ class Elm(private val input: InputStream, private val out: OutputStream) {
 
     fun init() {
         send("ATZ", 5000)
-        for (c in listOf("ATE0", "ATL0", "ATH0", "ATS1", "ATAT1", "ATSP0")) send(c)
+        for (c in listOf("ATE0", "ATL0", "ATH1", "ATS1", "ATAT1", "ATSP0")) send(c)
     }
 
     /** Laat de adapter het protocol van de auto zoeken. Dit mag lang duren. */
     fun connectCar(): Boolean {
         val r = send("0100", 15000) ?: return false
-        if (lines(r).none { it.startsWith("4100") }) return false
+        if (lines(r).none { it.contains("4100") }) return false
         val protocol = send("ATDPN")?.trim()?.removePrefix("A")?.firstOrNull() ?: '6'
         can = protocol in "6789ABC"
         return true
@@ -63,46 +62,136 @@ class Elm(private val input: InputStream, private val out: OutputStream) {
     private fun lines(raw: String): List<String> =
         raw.split('\r', '\n').map { it.replace(" ", "").uppercase() }.filter { it.isNotEmpty() }
 
-    /** Leest de databytes van een mode 01-waarde. Alleen een antwoord op exact deze PID telt. */
+    /** Leest de databytes van een mode 01-waarde. Werkt met ATH1 (header vooraan). */
     fun pid(pid: String, count: Int): IntArray? {
         val raw = send("01$pid") ?: return null
         val prefix = "41$pid"
-        val line = lines(raw).firstOrNull { it.startsWith(prefix) && it.length >= 4 + count * 2 }
-            ?: return null
-        return IntArray(count) { line.substring(4 + it * 2, 6 + it * 2).toIntOrNull(16) ?: return null }
+        for (rawLine in lines(raw)) {
+            val idx = rawLine.indexOf(prefix)
+            if (idx >= 0 && rawLine.length >= idx + 4 + count * 2) {
+                val hex = rawLine.substring(idx)
+                return IntArray(count) { hex.substring(4 + it * 2, 6 + it * 2).toIntOrNull(16) ?: return null }
+            }
+        }
+        return null
     }
 
-    /** Suzuki-uitlezing (dienst 21, alleen lezen) bij een module op CAN. Geeft de bytes na "61 xx". */
+    /** Suzuki/Sedici-uitlezing (dienst 21, alleen lezen) bij een module op CAN. Geeft de bytes na "61 xx". */
     fun suzuki(tx: String, rx: String, lid: String): IntArray? {
         if (!can) return null
         send("ATSH$tx"); send("ATCRA$rx")
-        val raw = send("21$lid", 3000)
+        val raw = send("21$lid", 2000)
         send("ATSH7DF"); send("ATAR")
         return if (raw == null) null else parseLocal(raw, lid)
     }
 
-    /** Eenmalige proef: ruwe antwoorden van ECM, carrosserie, ABS en 4WD, via CAN en via K-lijn. */
+    /** Uitgebreide eenmalige scan: zoekt reagerende CAN-headers, DID's en K-lijn-adressen. */
     fun suzukiTest(): String {
         val report = StringBuilder()
-        for ((name, tx, rx) in listOf(
-            Triple("ECM CAN", "7E0", "7E8"),
-            Triple("BCM CAN", "271", "671"),
-            Triple("ABS/ESP CAN", "261", "661"),
-            Triple("4WD CAN", "262", "662")
-        )) {
+        val canTargets = listOf(
+            Triple("ECM", "7E0", "7E8"),
+            Triple("TCM/4WD?", "7E1", "7E9"),
+            Triple("4WD/AWD?", "7E2", "7EA"),
+            Triple("BCM-alt", "7A0", "7A8"),
+            Triple("4WD-alt", "7B0", "7B8"),
+            Triple("BCM-271", "271", "671"),
+            Triple("ABS-261", "261", "661"),
+            Triple("4WD-262", "262", "662"),
+            Triple("CAN-260", "260", "660")
+        )
+        val cmds = listOf("2108", "2101", "2102", "2110", "2120", "2125", "22F190")
+        for ((name, tx, rx) in canTargets) {
             send("ATSH$tx"); send("ATCRA$rx")
-            report.append("$name: ${send("2108", 3000)?.trim()}\n")
+            val hits = mutableListOf<String>()
+            for (cmd in cmds) {
+                val resp = send(cmd, 1200)?.trim()?.replace("\r", " ")?.replace("\n", " ") ?: ""
+                if (resp.isNotEmpty() && !resp.contains("NO DATA") && !resp.contains("ERROR") && !resp.contains("7F")) {
+                    hits.add("$cmd=$resp")
+                }
+            }
+            report.append("$name ($tx->$rx):${if (hits.isEmpty()) "geen data" else hits.joinToString(" | ")}\n")
         }
         send("ATSH7DF"); send("ATAR")
-        for ((name, address) in listOf("ECM SDS K-lijn" to "12", "BCM K-lijn" to "5A", "4WD K-lijn" to "21")) {
+        for ((name, address) in listOf(
+            "ECM K-lijn" to "12",
+            "4WD K-lijn" to "21",
+            "ABS K-lijn" to "29",
+            "BCM K-lijn" to "5A",
+            "AWD2 K-lijn" to "9C"
+        )) {
             send("ATSP5"); send("ATSH81${address}F1")
-            val init = send("ATFI", 5000)?.trim()
-            report.append("$name: $init / ${send("2108", 5000)?.trim()}\n")
+            val init = send("ATFI", 3500)?.trim()
+            val resp = if (init?.contains("OK") == true) {
+                send("2108", 2000)?.trim() ?: send("2101", 2000)?.trim()
+            } else null
+            report.append("$name ($address): ${init ?: "-"} / ${resp ?: "-"}\n")
             send("ATPC")
         }
         send("ATD"); init()
         connectCar()
         return report.toString()
+    }
+
+    /** Passieve CAN-monitor (ATMA) met harde tijd- en regellimiet voor iCar Pro. */
+    fun passiveCanScan(durationMs: Long = 3500, maxLines: Int = 250): String {
+        drain()
+        send("ATH1")
+        send("ATS1")
+        send("ATCAF1")
+        out.write("ATMA\r".toByteArray(Charsets.US_ASCII))
+        out.flush()
+
+        val seen = linkedMapOf<String, Pair<Int, String>>()
+        val buf = StringBuilder()
+        val end = System.currentTimeMillis() + durationMs
+        var totalLines = 0
+
+        try {
+            while (System.currentTimeMillis() < end && totalLines < maxLines) {
+                if (input.available() > 0) {
+                    val c = input.read()
+                    if (c == -1) break
+                    if (c == '\r'.code || c == '\n'.code) {
+                        val line = buf.toString().trim().uppercase()
+                        buf.setLength(0)
+                        if (line.isNotEmpty() && !line.contains("STOPPED") && !line.contains("BUFFER FULL")) {
+                            totalLines++
+                            val parts = line.split(Regex("\\s+")).filter { it.isNotEmpty() }
+                            if (parts.size >= 2) {
+                                val id = parts[0]
+                                val payload = parts.drop(1).joinToString(" ")
+                                val prevCount = seen[id]?.first ?: 0
+                                seen[id] = (prevCount + 1) to payload
+                            }
+                        }
+                    } else if (c != '>'.code && c != 0) {
+                        buf.append(c.toChar())
+                    }
+                } else {
+                    Thread.sleep(10)
+                }
+            }
+        } finally {
+            try {
+                out.write("\r".toByteArray(Charsets.US_ASCII))
+                out.flush()
+                Thread.sleep(250)
+                drain()
+            } catch (_: Exception) { }
+        }
+
+        send("ATPC")
+        send("ATD")
+        init()
+        connectCar()
+
+        if (seen.isEmpty()) return "Passieve CAN-scan: geen frames ontvangen (check protocol/verbinding)."
+        val sb = StringBuilder()
+        sb.append("Passieve CAN-scan ($totalLines frames,${seen.size} unieke ID's):\n")
+        for ((id, pair) in seen.entries.sortedBy { it.key }) {
+            sb.append("$id (${pair.first}x):${pair.second}\n")
+        }
+        return sb.toString()
     }
 
     fun voltage(): Double? {
@@ -119,7 +208,7 @@ class Elm(private val input: InputStream, private val out: OutputStream) {
 
     fun clearDtcs(): Boolean {
         val raw = send("04", 6000) ?: return false
-        return lines(raw).any { it.startsWith("44") }
+        return lines(raw).any { it.contains("44") }
     }
 
     companion object {
@@ -142,7 +231,6 @@ class Elm(private val input: InputStream, private val out: OutputStream) {
             if (lines.any { it == "NODATA" }) return emptyList()
 
             val messages = mutableListOf<String>()
-            // Lange CAN-antwoorden komen in delen: een lengteregel en daarna "0:", "1:", ...
             val parts = lines.filter { it.length > 2 && it[1] == ':' }
             if (parts.isNotEmpty()) {
                 val joined = parts.joinToString("") { it.substring(2) }
@@ -150,14 +238,16 @@ class Elm(private val input: InputStream, private val out: OutputStream) {
                     ?.toInt(16)
                 messages += if (length != null) joined.take(length * 2) else joined
             }
-            messages += lines.filter { it.startsWith(header) }
+            messages += lines.filter { it.contains(header) }
 
-            val valid = messages.filter { it.startsWith(header) }
+            val valid = messages.filter { it.contains(header) }
             if (valid.isEmpty()) return null
 
             val codes = linkedSetOf<String>()
             for (m in valid) {
-                var data = m.substring(2)
+                val idx = m.indexOf(header)
+                if (idx < 0) continue
+                var data = m.substring(idx + 2)
                 if (can) {
                     val n = data.take(2).toIntOrNull(16) ?: continue
                     data = data.drop(2).take(n * 4)
