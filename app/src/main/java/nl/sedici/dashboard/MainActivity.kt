@@ -218,6 +218,7 @@ class MainActivity : Activity() {
         var silent = 0
         var speed = 0
         var rpm = 0
+        var lastFuelPct: Double? = null   // blijft staan tot er een nieuwe meting is
 
         while (alive) {
             val data = JSONObject()
@@ -237,9 +238,9 @@ class MainActivity : Activity() {
                 // Tankniveau: eerst standaard PID 2F, anders service 21 00
                 val fuelFrom2f = elm.pid("2F", 1)?.let { it[0] * 100.0 / 255 }
                 if (fuelFrom2f != null) {
-                    data.put("fuelPct", fuelFrom2f)
-                } else if (cycle % 15 == 0) {
-                    tryFuelFrom2100(elm)?.let { data.put("fuelPct", it) }
+                    lastFuelPct = fuelFrom2f
+                } else if (cycle % 10 == 0) {
+                    tryFuelFrom2100(elm)?.let { lastFuelPct = it }
                 }
 
                 elm.pid("46", 1)?.let { data.put("ambient", it[0] - 40) }
@@ -265,27 +266,37 @@ class MainActivity : Activity() {
                 elm.voltage()?.let { data.put("volt", it) }
             }
 
-            // Body (deuren + lichten) – header 271 → 671, service 21 08
-            if (cycle % 6 == 0 && bodyMisses < 3) {
-                val p = elm.suzuki("271", "671", "08")
-                if (p != null && p.size > 50) {
+            // Altijd de laatst bekende tankwaarde meesturen (UI knippert niet meer)
+            lastFuelPct?.let { data.put("fuelPct", it) }
+
+            // Body (deuren + lichten): eerst CAN 271, anders K-Line 5A (zoals SZ Viewer)
+            if (cycle % 8 == 0 && bodyMisses < 4) {
+                var p = elm.suzuki("271", "671", "08")
+                if (p == null || p.size <= 40) {
+                    p = elm.klineRead("5A", "08")   // BCM op K-lijn
+                }
+                if (p != null && p.size > 20) {
                     bodyMisses = 0
                     data.put("doorsKnown", true)
-                    data.put("doorFL", (p.getOrNull(39) ?: 0) and 1 != 0)
-                    data.put("doorFR", (p.getOrNull(39) ?: 0) and 2 != 0)
-                    data.put("trunkOpen", (p.getOrNull(39) ?: 0) and 4 != 0)
-                    data.put("doorRR", (p.getOrNull(39) ?: 0) and 64 != 0)
-                    data.put("doorRL", (p.getOrNull(39) ?: 0) and 128 != 0)
-                    data.put("lowBeam", (p.getOrNull(46) ?: 0) and 1 != 0)
-                    data.put("highBeam", (p.getOrNull(46) ?: 0) and 8 != 0)
-                    data.put("wiper", (p.getOrNull(51) ?: 0) and 3 != 0)
+                    // Probeer meerdere mogelijke byte-offsets
+                    val b39 = p.getOrNull(39) ?: p.getOrNull(20) ?: 0
+                    val b46 = p.getOrNull(46) ?: p.getOrNull(25) ?: 0
+                    val b51 = p.getOrNull(51) ?: p.getOrNull(30) ?: 0
+                    data.put("doorFL", b39 and 1 != 0)
+                    data.put("doorFR", b39 and 2 != 0)
+                    data.put("trunkOpen", b39 and 4 != 0)
+                    data.put("doorRR", b39 and 64 != 0)
+                    data.put("doorRL", b39 and 128 != 0)
+                    data.put("lowBeam", b46 and 1 != 0)
+                    data.put("highBeam", b46 and 8 != 0)
+                    data.put("wiper", b51 and 3 != 0)
                 } else {
                     bodyMisses++
                 }
             }
 
-            // 4WD – eerst oude header 262, dan nieuwere 772 (UDS)
-            if (cycle % 6 == 3 && awdMisses < 3) {
+            // 4WD: eerst CAN, anders K-Line adres 21 (EMCD – zo doet SZ Viewer het)
+            if (cycle % 8 == 4 && awdMisses < 4) {
                 var got = false
                 val pOld = elm.suzuki("262", "662", "08")
                 if (pOld != null && pOld.size > 44) {
@@ -298,8 +309,25 @@ class MainActivity : Activity() {
                     val pNew = elm.udsRead("772", "782", "1000")
                     if (pNew != null && pNew.isNotEmpty()) {
                         awdMisses = 0
-                        // Exacte mapping later finetunen met jouw Suzuki-test output
                         data.put("awdMode", "AUTO")
+                        got = true
+                    }
+                }
+                if (!got) {
+                    // K-Line 4WD / EMCD
+                    val pK = elm.klineRead("21", "08") ?: elm.klineRead("21", "00")
+                    if (pK != null && pK.isNotEmpty()) {
+                        awdMisses = 0
+                        // Ruwe mapping – finetunen met jouw test-output
+                        val modeByte = pK.getOrNull(0) ?: 0
+                        data.put("awdMode", when {
+                            modeByte and 2 != 0 -> "LOCK"
+                            modeByte and 1 != 0 -> "AUTO"
+                            else -> "2WD"
+                        })
+                        if (pK.size > 2) {
+                            data.put("awd", (pK.getOrNull(1) ?: 0).toDouble().coerceIn(0.0, 100.0))
+                        }
                         got = true
                     }
                 }
