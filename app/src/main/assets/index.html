@@ -630,7 +630,7 @@ $('copyTest').onclick = function(){
 };
 $('connectBt').onclick = function(){ setStatus('Verbinden met auto...', 'wait'); native('connectBluetooth'); };
 $('adapter').onclick = function(){ native('chooseAdapter'); };
-$('canScanBtn').onclick = function(){ if (btConnected && confirm('Auto stil, contact aan. Passieve CAN-scan duurt ca. 4 seconden.')) native('canScan'); };
+$('canScanBtn').onclick = function(){ if (btConnected && confirm('Passieve CAN-scan (~3 s). Mag stil of rijdend (voor 4WD-% e.d.).')) native('canScan'); };
 $('clear').onclick = function(){ if (btConnected && confirm('Foutcodes wissen? Noteer ze eerst. Zelftests worden ook gereset (let op voor de APK). Motor uit, contact aan.')) native('clearDtc'); };
 $('mailBtn').onclick = function(){ window.location.href = 'mailto:?subject=' + encodeURIComponent('Sedici Rittenlog'); };
 $('history').onclick = function(){ $('tripLog').scrollTop = 0; };
@@ -686,7 +686,7 @@ native('ready');
 <script>
 (function () {
   var b = document.createElement('button'); b.textContent = 'Suzuki-test';
-  b.onclick = function () { if (btConnected && confirm('Auto stil, contact aan. De scan duurt ongeveer 40 seconden.')) window.Android.suzukiTest(); };
+  b.onclick = function () { if (btConnected && confirm('Auto stil, contact aan. Suzuki-test duurt ~15–40 s (modules zoeken).')) window.Android.suzukiTest(); };
   document.querySelector('.dtc-head').appendChild(b);
 })();
 </script>
