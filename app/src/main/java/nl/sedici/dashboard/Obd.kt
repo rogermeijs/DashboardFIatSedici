@@ -228,36 +228,39 @@ class Elm(private val input: InputStream, private val out: OutputStream) {
         send("ATSH7DF")
         send("ATAR")
 
-        report.append("--- K-Line (fast + 5-baud) ---\n")
+                // K-Line kort: op deze Sedici faalt bus-init meestal. 4WD komt uit CAN 3B0.
+        report.append("--- K-Line (korte probe) ---\n")
+        report.append("(Meestal BUS INIT ERROR – 4WD via passieve CAN 3B0)\n")
         val klineTargets = listOf(
-            "ECM" to "12",
-            "ECM2" to "10",
             "4WD/EMCD" to "21",
-            "4WD2" to "28",
-            "4WD3" to "18",
             "ABS" to "29",
-            "ABS2" to "28",
-            "BCM" to "5A",
-            "BCM2" to "60",
-            "SRS" to "59",
-            "AC" to "99",
-            "AWD2" to "9C",
-            "IPC" to "61"
+            "BCM" to "5A"
         )
         for ((name, addr) in klineTargets) {
-            // Probeer 2108, anders 2100, anders 3E (tester present)
-            val r08 = klineRaw(addr, "2108")
-            val ok08 = r08 != null && !r08.contains("NO DATA") && !r08.contains("init mislukt") && !r08.contains("ERROR")
-            val best = if (ok08) {
-                r08!!.take(100)
-            } else {
-                val r00 = klineRaw(addr, "2100")
-                val ok00 = r00 != null && !r00.contains("NO DATA") && !r00.contains("init mislukt") && !r00.contains("ERROR")
-                if (ok00) r00!!.take(100) else (r08 ?: r00 ?: "geen data").take(80)
-            }
-            report.append("$name (K-$addr): $best\n")
+            val r = klineRawQuick(addr, "2108")
+            report.append("$name (K-$addr): ${(r ?: "geen data").take(90)}\n")
         }
+        restoreCan()
         return report.toString()
+    }
+
+    /** Eén snelle K-Line poging (SP5+ATFI), voorkomt BT-disconnect. */
+    fun klineRawQuick(address: String, cmd: String = "2108"): String? {
+        return try {
+            send("ATPC")
+            send("ATSP5")
+            send("ATSH81${address}F1")
+            val init = send("ATFI", 3000)
+            if (init == null || init.contains("ERROR", ignoreCase = true) ||
+                init.contains("UNABLE", ignoreCase = true)
+            ) {
+                "init mislukt: ${init ?: "null"}"
+            } else {
+                send(cmd, 2000)?.trim() ?: "geen data"
+            }
+        } catch (e: Exception) {
+            "fout: ${e.message}"
+        }
     }
 
     /** Passieve CAN-monitor (ATMA). */
