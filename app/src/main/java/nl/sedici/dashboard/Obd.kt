@@ -76,6 +76,17 @@ class Elm(private val input: InputStream, private val out: OutputStream) {
         return null
     }
 
+    /** Probeert ruwe service 21-data (bijv. 2100 op 7E0->7E8) en geeft hex-regels terug. */
+    fun rawService21(tx: String, rx: String, sid: String = "2100"): String? {
+        if (!can) return null
+        send("ATSH$tx")
+        send("ATCRA$rx")
+        val raw = send(sid, 2500)
+        send("ATSH7DF")
+        send("ATAR")
+        return raw?.trim()
+    }
+
     /** Suzuki/Sedici-uitlezing (dienst 21, alleen lezen) bij een module op CAN. Geeft de bytes na "61 xx". */
     fun suzuki(tx: String, rx: String, lid: String): IntArray? {
         if (!can) return null
@@ -99,7 +110,7 @@ class Elm(private val input: InputStream, private val out: OutputStream) {
             Triple("4WD-262", "262", "662"),
             Triple("CAN-260", "260", "660")
         )
-        val cmds = listOf("2108", "2101", "2102", "2110", "2120", "2125", "22F190")
+        val cmds = listOf("2100", "2108", "2101", "2102", "2110", "2120", "2125", "22F190")
         for ((name, tx, rx) in canTargets) {
             send("ATSH$tx"); send("ATCRA$rx")
             val hits = mutableListOf<String>()
